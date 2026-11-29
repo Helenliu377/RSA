@@ -32,7 +32,7 @@ startGroup('Conceptual Model');heading('06','Conceptual Model');
 const modelNodes=Object.values(data.model?.graph?.drawflow?.Home?.data||{}),modelRelations=Object.values(data.model?.relations||{}),nodeName=id=>modelNodes.find(n=>String(n.id)===String(id))?.data.label||String(id);
 field('Diagram','The complete model follows on a dedicated landscape page. The tables below retain every saved label at report text size.');
 table(['Node','Type','Complete Label'],modelNodes.map(n=>[String(n.id),n.data.kind,n.data.label]),[.10,.20,.70]);
-table(['Hypothesis','Relationship / Endpoints','Direction / Complete Label'],modelRelations.map(r=>[r.number,r.type==='direct'?nodeName(r.source)+' → '+nodeName(r.target):nodeName(r.source)+' moderates '+(data.model.relations[r.targetRelation]?.number||r.targetRelation),(r.direction||'Unspecified')+(r.label?'\n'+r.label:'')]),[.15,.50,.35]);
+table(['Hypothesis','Relationship / Endpoints','Direction / Complete Label'],modelRelations.map(r=>[r.number,r.type==='direct'?nodeName(r.source)+' → '+nodeName(r.target):nodeName(r.source)+' moderates '+nodeName(data.model.relations[r.targetRelation]?.source)+' \u2192 '+nodeName(data.model.relations[r.targetRelation]?.target),(r.direction||'Unspecified')+(r.label?'\n'+r.label:'')]),[.15,.50,.35]);
 // The image is drawn from the complete saved graph, independent of viewport size.
 group='Conceptual Model — Complete Diagram';newPage();page.landscape=true;
 const landscapeWidth=H,landscapeHeight=W,diagramScale=Math.min((landscapeWidth-2*M)/image.width,(landscapeHeight-TOP-100)/image.height);

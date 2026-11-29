@@ -1,48 +1,530 @@
-
-/* Drawflow remains the node/connection engine. Adapter normalizes outer slide scale; only moderation overlays end on paths. */
-(()=>{const root=document.getElementById('conceptual-model-builder');if(!root)return;const host=root.querySelector('#mb-drawflow'),viewport=root.querySelector('.mb-canvas-wrap'),wrap=root.querySelector('.mb-world'),decor=root.querySelector('.mb-decorations'),overlay=root.querySelector('.mb-modal-overlay'),modalBody=root.querySelector('.mb-modal-content'),status=root.querySelector('#mb-status'),ns='http://www.w3.org/2000/svg';if(typeof Drawflow!=='function'){status.textContent='Drawflow could not load. Keep the local assets/drawflow folder beside this deck.';return}const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let editor,relations={},counter=1,selected=null,pendingModerator=null,linkMode=false,sourceNode=null,loading=false,saveTimeout=0,decorFrame=0,geometryDepth=0,modalEdit=null,modalOrigin=null,navWasInert=false,suppressClickUntil=0;
-const scale=()=>wrap.getBoundingClientRect().width/wrap.offsetWidth||1;function fitWorld(){if(!viewport.clientWidth||!viewport.clientHeight)return;const factor=Math.min(viewport.clientWidth/1200,viewport.clientHeight/560);wrap.style.width='1200px';wrap.style.height='560px';wrap.style.left=(viewport.clientWidth-1200*factor)/2+'px';wrap.style.top=(viewport.clientHeight-560*factor)/2+'px';wrap.style.transform='scale('+factor+')'}new ResizeObserver(()=>{fitWorld();refreshConnections()}).observe(viewport);
+/* Drawflow handles nodes and ports. Shared logical geometry drives the visible paths and exports. */
+(()=>{
+'use strict';
+const root=document.getElementById('conceptual-model-builder');
+if(!root)return;
+const host=root.querySelector('#mb-drawflow'),viewport=root.querySelector('.mb-canvas-wrap');
+const wrap=root.querySelector('.mb-world'),decor=root.querySelector('.mb-decorations');
+const overlay=root.querySelector('.mb-modal-overlay'),modalBody=root.querySelector('.mb-modal-content');
+const status=root.querySelector('#mb-status'),storageKey=root.dataset.modelStorage;
+const store=storageKey?{
+  load:()=>JSON.parse(localStorage.getItem(storageKey)||'null'),
+  save:value=>value?localStorage.setItem(storageKey,JSON.stringify(value)):localStorage.removeItem(storageKey)
+}:window.Session6AssignmentModelStore;
+if(typeof Drawflow!=='function'||!window.ConceptualModelGeometry||!store){
+  status.textContent='The model builder assets could not load.';return;
+}
+const {nodeLayout,geometry,labelLayout,labelFor}=window.ConceptualModelGeometry;
+const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone=value=>JSON.parse(JSON.stringify(value));
+const baseWidth=Number(root.dataset.worldWidth)||1200,baseHeight=Number(root.dataset.worldHeight)||560;
+const view={zoom:1,x:0,y:0,fit:true};
+const history=[],arrowButton=root.querySelector('[data-mb-hypothesis]'),moderatorButton=root.querySelector('[data-mb-moderator]');
+let editor,relations={},counter=1,selected=null,mode=null,sourceNode=null,pendingModerator=null,loading=false;
+let saveTimeout=0,decorFrame=0,geometryDepth=0,modalEdit=null,modalOrigin=null,navWasInert=false,suppressClickUntil=0;
+let historyIndex=-1,gesture=null,visibilityRoot=root.closest('.slide')||root;
+const scale=()=>wrap.getBoundingClientRect().width/wrap.offsetWidth||1;
 function normalizedGeometry(callback){if(geometryDepth)return callback();geometryDepth++;const changed=[],s=scale();try{for(const element of [editor.precanvas,...host.querySelectorAll('.drawflow-node,.input,.output')]){if(!element)continue;const descriptor=Object.getOwnPropertyDescriptor(element,'getBoundingClientRect'),native=element.getBoundingClientRect;Object.defineProperty(element,'getBoundingClientRect',{configurable:true,value:function(){const r=native.call(this);return new DOMRect(r.x/s,r.y/s,r.width/s,r.height/s)}});changed.push([element,descriptor])}return callback()}finally{for(const [element,descriptor] of changed){if(descriptor)Object.defineProperty(element,'getBoundingClientRect',descriptor);else delete element.getBoundingClientRect}geometryDepth--}}
 function normalizedEvent(event,ending=false){const s=scale(),touch=event.touches?.[0]||event.changedTouches?.[0],point=touch||event,target=ending&&touch?document.elementFromPoint(point.clientX,point.clientY)||event.target:event.target;return new Proxy(event,{get(object,name){if(name==='clientX')return point.clientX/s;if(name==='clientY')return point.clientY/s;if(name==='target')return target;if(name==='type'&&ending&&touch)return 'mouseup';if(name==='touches')return Array.from(event.touches||[],p=>({clientX:p.clientX/s,clientY:p.clientY/s}));const value=Reflect.get(object,name,object);return typeof value==='function'?value.bind(object):value}})}
-class ScaledDrawflow extends Drawflow{/* Straight endpoints are shared by live drawing, dragging, restored graphs, and PNG export. */createCurvature(startX,startY,endX,endY){return 'M '+startX+' '+startY+' L '+endX+' '+endY}click(event){return normalizedGeometry(()=>super.click(normalizedEvent(event)))}position(event){this.editor_selected=false;const result=normalizedGeometry(()=>super.position(normalizedEvent(event)));if(this.drag)scheduleDecor();return result}dragEnd(event){const wasDragging=this.drag;const result=normalizedGeometry(()=>super.dragEnd(normalizedEvent(event,true)));if(wasDragging){syncPositions(true);refreshConnections();scheduleSave();scheduleDecor()}return result}updateConnectionNodes(id){return normalizedGeometry(()=>super.updateConnectionNodes(id))}contextmenu(event){event.preventDefault()}key(){}pointermove_handler(){}zoom_enter(event){event.preventDefault()}}
+class ScaledDrawflow extends Drawflow{/* Straight endpoints are shared by live drawing, dragging, restored graphs, and PNG export. */createCurvature(startX,startY,endX,endY){return 'M '+startX+' '+startY+' L '+endX+' '+endY}click(event){return normalizedGeometry(()=>super.click(normalizedEvent(event)))}position(event){this.editor_selected=false;const result=normalizedGeometry(()=>super.position(normalizedEvent(event)));if(this.drag){syncPositions();scheduleDecor()}return result}dragEnd(event){const wasDragging=this.drag;const result=normalizedGeometry(()=>super.dragEnd(normalizedEvent(event,true)));if(wasDragging){syncPositions(true);refreshConnections();scheduleSave();scheduleDecor()}return result}updateConnectionNodes(id){return normalizedGeometry(()=>super.updateConnectionNodes(id))}contextmenu(event){event.preventDefault()}key(){}pointermove_handler(){}zoom_enter(event){event.preventDefault()}}
 editor=new ScaledDrawflow(host);editor.zoom_min=editor.zoom_max=editor.zoom=1;editor.reroute=false;editor.start();
-const nodes=()=>editor.drawflow.drawflow.Home.data;const nodeElement=id=>host.querySelector('#node-'+CSS.escape(String(id)));const nodeData=id=>nodes()[String(id)];const nodeHTML=label=>'<div class="mb-node-label">'+esc(label)+'</div>';const directFor=(from,to)=>Object.values(relations).find(r=>r.type==='direct'&&r.source===String(from)&&r.target===String(to));
-function pathFor(relation){return host.querySelector('.connection.node_out_node-'+CSS.escape(relation.source)+'.node_in_node-'+CSS.escape(relation.target)+'.output_1.input_1 .main-path')}
-function setStatus(text){status.textContent=text}function labelFor(r){return r.number+(r.direction?' ('+(r.direction==='-'?String.fromCharCode(8722):r.direction)+')':'')+(r.label?' '+String.fromCharCode(183)+' '+r.label:'')}
-function nextNumber(){const used=new Set(Object.values(relations).map(r=>r.number.toUpperCase()));let n=1;while(used.has('H'+n))n++;return 'H'+n}
-function syncPositions(constrain=false){if(!wrap.clientWidth||!wrap.clientHeight)return;for(const node of Object.values(nodes())){const element=nodeElement(node.id);if(!element)continue;let x=element.offsetLeft,y=element.offsetTop;if(constrain){x=Math.max(15,Math.min(wrap.clientWidth-element.offsetWidth-15,x));y=Math.max(15,Math.min(wrap.clientHeight-element.offsetHeight-15,y));element.style.left=x+'px';element.style.top=y+'px'}node.pos_x=x;node.pos_y=y}}
-function refreshConnections(){for(const node of Object.values(nodes()))editor.updateConnectionNodes('node-'+node.id);scheduleDecor()}
-function cleanRelations(){for(const [id,r] of Object.entries(relations)){if(r.type==='direct'){const source=nodeData(r.source),target=nodeData(r.target);if(!source||!target||!source.outputs?.output_1?.connections.some(c=>String(c.node)===r.target))delete relations[id]}else if(r.type==='moderation'&&(!nodeData(r.source)||!relations[r.targetRelation]||relations[r.targetRelation].type!=='direct'))delete relations[id]}for(const [id,r] of Object.entries(relations))if(r.type==='moderation'&&!relations[r.targetRelation])delete relations[id]}
-function saveNow(){if(loading)return;clearTimeout(saveTimeout);syncPositions();cleanRelations();try{window.Session6AssignmentModelStore.save({version:1,graph:editor.export(),relations:JSON.parse(JSON.stringify(relations)),counter});}catch(error){setStatus('Model remains on this page; browser storage is unavailable.')}}function scheduleSave(){if(!loading){clearTimeout(saveTimeout);saveTimeout=setTimeout(saveNow,180)}}
-function select(value){selected=value;host.querySelectorAll('.mb-selected').forEach(e=>e.classList.remove('mb-selected'));if(value?.kind==='node')nodeElement(value.id)?.classList.add('mb-selected');root.querySelector('[data-mb-edit]').disabled=!value;root.querySelector('[data-mb-delete]').disabled=!value;scheduleDecor()}
-function prepareNodes(){for(const node of Object.values(nodes())){const element=nodeElement(node.id);if(!element)continue;element.tabIndex=0;element.setAttribute('role','button');element.setAttribute('aria-label',node.data.label+'. Double-click or choose Edit Selected to rename.');element.dataset.mbKind=node.data.kind}}
-function nodeSelected(id){select({kind:'node',id:String(id)});if(nodeData(id)?.data.kind==='moderator'){pendingModerator=String(id);setStatus('Moderator selected. Click an existing hypothesis arrow to attach it.')}else pendingModerator=null}
-function createDirect(event){if(loading)return;const source=String(event.output_id),target=String(event.input_id);if(nodeData(source)?.data.kind!=='construct'||nodeData(target)?.data.kind!=='construct'){editor.removeSingleConnection(source,target,'output_1','input_1');setStatus('Hypotheses connect constructs. Select a moderator, then an existing hypothesis arrow, for moderation.');return}let relation=directFor(source,target);if(!relation){const id='rel-'+counter++;relation=relations[id]={id,type:'direct',source,target,number:nextNumber(),direction:'+',label:''}}linkMode=false;sourceNode=null;root.querySelector('[data-mb-hypothesis]').setAttribute('aria-pressed','false');select({kind:'relation',id:relation.id});scheduleDecor();saveNow();openEditor({kind:'relation',id:relation.id})}
-function attachModerator(id,targetId){if(!nodeData(id)||!relations[targetId]||relations[targetId].type!=='direct')return;let relation=Object.values(relations).find(r=>r.type==='moderation'&&r.source===String(id)&&r.targetRelation===targetId);if(!relation){const rid='rel-'+counter++;relation=relations[rid]={id:rid,type:'moderation',source:String(id),targetRelation:targetId,number:nextNumber(),direction:'-',label:''}}pendingModerator=null;select({kind:'relation',id:relation.id});scheduleDecor();saveNow();openEditor({kind:'relation',id:relation.id})}
-function selectRelation(id){if(pendingModerator&&relations[id]?.type==='direct'){attachModerator(pendingModerator,id);return}pendingModerator=null;select({kind:'relation',id});setStatus(labelFor(relations[id])+' selected. Use Edit Selected or Delete Selected.')}
-editor.on('nodeSelected',nodeSelected);editor.on('connectionSelected',e=>{const r=directFor(e.output_id,e.input_id);if(r)selectRelation(r.id)});editor.on('connectionCreated',createDirect);editor.on('nodeMoved',()=>{suppressClickUntil=Date.now()+180;scheduleSave();scheduleDecor()});editor.on('connectionRemoved',e=>{const r=directFor(e.output_id,e.input_id);if(r){delete relations[r.id];for(const [id,m] of Object.entries(relations))if(m.targetRelation===r.id)delete relations[id]}select(null);scheduleSave();scheduleDecor()});editor.on('nodeRemoved',id=>{for(const [rid,r] of Object.entries(relations))if(r.source===String(id)||r.target===String(id))delete relations[rid];cleanRelations();selected=null;pendingModerator=null;select(null);scheduleSave();scheduleDecor()});
-function nodeBox(id){const element=nodeElement(id);if(!element)return null;return{x:element.offsetLeft,y:element.offsetTop,w:element.offsetWidth,h:element.offsetHeight}}
-function relationGeometry(r){if(r.type==='direct'){const path=pathFor(r);if(!path)return null;const midpoint=path.getPointAtLength(path.getTotalLength()/2);return{d:path.getAttribute('d'),labelX:midpoint.x-(Object.values(relations).some(m=>m.type==='moderation'&&m.targetRelation===r.id)?55:0),labelY:midpoint.y-18,target:midpoint}}const target=relations[r.targetRelation],path=target&&pathFor(target),box=nodeBox(r.source);if(!path||!box)return null;const end=path.getPointAtLength(path.getTotalLength()/2),cx=box.x+box.w/2,cy=box.y+box.h/2,dx=end.x-cx,dy=end.y-cy,ratio=Math.max(Math.abs(dx)/(box.w/2),Math.abs(dy)/(box.h/2),.001),start={x:cx+dx/ratio,y:cy+dy/ratio};return{d:'M '+start.x+' '+start.y+' L '+end.x+' '+end.y,labelX:(start.x+end.x)/2+55,labelY:(start.y+end.y)/2-10,target:{x:end.x,y:end.y}}}
-function paintDecor(){decorFrame=0;if(!wrap.clientWidth||!wrap.clientHeight)return;decor.setAttribute('viewBox','0 0 '+wrap.clientWidth+' '+wrap.clientHeight);let html='<defs><marker id="mb-arrow-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10" fill="#F5A623"/></marker></defs>';for(const r of Object.values(relations)){const geometry=relationGeometry(r);if(!geometry)continue;if(r.type==='direct')pathFor(r).setAttribute('marker-end','url(#mb-arrow-head)');else html+='<path class="mb-mod-path'+(selected?.kind==='relation'&&selected.id===r.id?' mb-selected':'')+'" data-mb-relation="'+r.id+'" d="'+geometry.d+'" marker-end="url(#mb-arrow-head)"/>';html+='<text class="mb-relation-label" data-mb-relation="'+r.id+'" x="'+geometry.labelX+'" y="'+geometry.labelY+'" text-anchor="middle">'+esc(labelFor(r))+'</text>'}decor.innerHTML=html;root.querySelector('.mb-placeholder').hidden=Object.keys(nodes()).length>0;root.querySelector('[data-mb-export]').disabled=Object.keys(nodes()).length===0;prepareNodes()}
+const nodes=()=>editor.drawflow.drawflow.Home.data;
+const nodeElement=id=>host.querySelector('#node-'+CSS.escape(String(id)));
+const nodeData=id=>nodes()[String(id)];
+const nodeHTML=label=>'<div class="mb-node-label">'+esc(label)+'</div>';
+const directFor=(from,to)=>Object.values(relations).find(r=>r.type==='direct'&&r.source===String(from)&&r.target===String(to));
+const pathFor=r=>host.querySelector('.connection.node_out_node-'+CSS.escape(r.source)+'.node_in_node-'+CSS.escape(r.target)+' .main-path');
+const setStatus=text=>{status.textContent=text};
+const tools=name=>root.querySelector('[data-mb-'+name+']');
+const boxes=()=>Object.fromEntries(Object.values(nodes()).map(node=>[node.id,{x:node.pos_x,y:node.pos_y,kind:node.data.kind,...nodeLayout(node.data)}]));
+function cleanRelations(){
+  for(const [id,r] of Object.entries(relations)){
+    if(r.type==='direct'&&(!nodeData(r.target)||!nodeData(r.source)?.outputs?.output_1?.connections.some(c=>String(c.node)===r.target)))delete relations[id];
+  }
+  for(const [id,r] of Object.entries(relations)){
+    if(r.type==='moderation'&&(!nodeData(r.source)||relations[r.targetRelation]?.type!=='direct'))delete relations[id];
+  }
+}
+function syncPositions(constrain=false){
+  if(!wrap.clientWidth||!wrap.clientHeight)return;
+  for(const node of Object.values(nodes())){
+    const element=nodeElement(node.id);
+    if(!element)continue;
+    node.pos_x=constrain?Math.max(0,element.offsetLeft):element.offsetLeft;
+    node.pos_y=constrain?Math.max(0,element.offsetTop):element.offsetTop;
+    if(constrain){element.style.left=node.pos_x+'px';element.style.top=node.pos_y+'px'}
+  }
+}
+function model(){
+  syncPositions();
+  cleanRelations();
+  return Object.keys(nodes()).length?{version:1,graph:editor.export(),relations:clone(relations),counter}:null;
+}
+function persist(value){
+  try{store.save(value)}catch(error){setStatus('Browser storage is unavailable. Export your diagram before leaving.')}
+}
+function updateHistory(){
+  tools('undo').disabled=historyIndex<=0;
+  tools('redo').disabled=historyIndex>=history.length-1;
+}
+function saveNow(){
+  if(loading)return;
+  clearTimeout(saveTimeout);saveTimeout=0;
+  const value=model(),serialized=JSON.stringify(value);
+  if(history[historyIndex]!==serialized){
+    history.splice(historyIndex+1);
+    history.push(serialized);
+    historyIndex=history.length-1;
+  }
+  updateHistory();
+  persist(value);
+}
+function scheduleSave(){
+  if(loading)return;
+  clearTimeout(saveTimeout);
+  saveTimeout=setTimeout(saveNow,180);
+}
+function travel(delta){
+  if(saveTimeout){clearTimeout(saveTimeout);saveTimeout=0}
+  const current=JSON.stringify(model());
+  if(current!==history[historyIndex])saveNow();
+  const next=historyIndex+delta;
+  if(next<0||next>=history.length)return;
+  historyIndex=next;
+  const value=JSON.parse(history[next]);
+  restore(value);
+  persist(value);
+  updateHistory();
+  setStatus(delta<0?'Model change undone.':'Model change redone.');
+}
+function modelBounds(){
+  const b=boxes(),g=geometry(b,relations),ps=Object.entries(g).flatMap(([id,a])=>{
+    const label=labelLayout(relations[id]);
+    return label?[...a.points,{x:a.labelX-label.w/2,y:a.labelY-27},{x:a.labelX+label.w/2,y:a.labelY-27+label.h}]:a.points;
+  });
+  return {width:Math.max(baseWidth,Math.ceil(Math.max(0,...Object.values(b).map(v=>v.x+v.w),...ps.map(p=>p.x))+30)),
+    height:Math.max(baseHeight,Math.ceil(Math.max(0,...Object.values(b).map(v=>v.y+v.h),...ps.map(p=>p.y))+30)),
+    left:Math.min(0,...ps.map(p=>p.x-12)),top:Math.min(0,...ps.map(p=>p.y-12))};
+}
+function fitWorld(){
+  const vw=viewport.clientWidth,vh=viewport.clientHeight;
+  if(!vw||!vh)return;
+  const {width,height,left,top}=modelBounds();
+  wrap.style.width=width+'px';
+  wrap.style.height=height+'px';
+  if(view.fit){
+    view.zoom=Math.min(vw/(width-left),vh/(height-top));
+    view.x=(vw-(width+left)*view.zoom)/2;view.y=(vh-(height+top)*view.zoom)/2;
+  }
+  wrap.style.left=view.x+'px';
+  wrap.style.top=view.y+'px';
+  wrap.style.transform='scale('+view.zoom+')';
+}
+function fit(){view.fit=true;fitWorld();refreshConnections()}
+function zoom(multiplier){
+  const x=viewport.clientWidth/2,y=viewport.clientHeight/2;
+  const next=Math.max(.06,Math.min(4,view.zoom*multiplier)),ratio=next/view.zoom;
+  view.x=x-(x-view.x)*ratio;view.y=y-(y-view.y)*ratio;view.zoom=next;view.fit=false;
+  fitWorld();
+}
+function refreshConnections(){
+  for(const node of Object.values(nodes()))editor.updateConnectionNodes('node-'+node.id);
+  scheduleDecor();
+}
+function select(value){
+  selected=value;
+  host.querySelectorAll('.mb-selected').forEach(e=>e.classList.remove('mb-selected'));
+  if(value?.kind==='node')nodeElement(value.id)?.classList.add('mb-selected');
+  tools('edit').disabled=!value;tools('delete').disabled=!value;
+  scheduleDecor();
+}
+function positionNode(node){
+  const element=nodeElement(node.id);
+  if(!element)return;
+  const layout=nodeLayout(node.data);
+  element.style.width=layout.w+'px';element.style.height=layout.h+'px';
+  const label=element.querySelector('.mb-node-label');
+  if(label)label.textContent=layout.text.join('\n');
+}
+function prepareNodes(){
+  for(const node of Object.values(nodes())){
+    const element=nodeElement(node.id);
+    if(!element)continue;
+    positionNode(node);element.tabIndex=0;
+    element.setAttribute('role','button');
+    element.setAttribute('aria-label',node.data.label+'. Double-click or choose Edit Selected to rename.');
+    element.dataset.mbKind=node.data.kind;
+    if(node.data.kind!=='text'&&!element.querySelector('.mb-resize-handle')){
+      const handle=document.createElement('span');
+      handle.className='mb-resize-handle';handle.setAttribute('aria-hidden','true');element.append(handle);
+    }
+  }
+}
+function clearMode(){
+  mode=null;sourceNode=null;pendingModerator=null;
+  arrowButton.setAttribute('aria-pressed','false');
+  moderatorButton.setAttribute('aria-pressed','false');
+}
+const isConnectable=n=>Boolean(n&&n.data.kind!=='text');
+function chooseNode(id){
+  const node=nodeData(id);
+  if(!node)return;
+  select({kind:'node',id:String(id)});
+  if(mode==='moderator'){
+    if(!isConnectable(node)){setStatus('Choose a construct to act as moderator.');return}
+    pendingModerator=String(id);
+    setStatus('Select an existing arrow to moderate.');
+    return;
+  }
+  if(mode==='arrow'){
+    if(!isConnectable(node)){setStatus('Choose a construct or control box.');return}
+    if(!sourceNode){sourceNode=String(id);setStatus('Select the target construct.');return}
+    if(sourceNode===String(id)){setStatus('Choose a different target.');return}
+    if(directFor(sourceNode,id)){setStatus('This arrow already exists.');clearMode();return}
+    editor.addConnection(sourceNode,String(id),'output_1','input_1');
+    return;
+  }
+  if(node.data.kind==='moderator'){mode='moderator';pendingModerator=String(id);moderatorButton.setAttribute('aria-pressed','true');setStatus('Select an existing arrow to moderate.')}
+}
+function createDirect(event){
+  if(loading)return;
+  const source=String(event.output_id),target=String(event.input_id);
+  if(source===target||!isConnectable(nodeData(source))||!isConnectable(nodeData(target))){
+    editor.removeSingleConnection(source,target,'output_1','input_1');return;
+  }
+  let r=directFor(source,target);
+  if(!r){const id='rel-'+counter++;r=relations[id]={id,type:'direct',source,target,number:'',direction:'',label:''}}
+  clearMode();select({kind:'relation',id:r.id});saveNow();
+  setStatus('Arrow added. Edit Selected to add a label, or drag the routing point.');
+}
+function selectRelation(id){
+  const target=relations[id];
+  if(!target)return;
+  if(mode==='moderator'&&pendingModerator){
+    if(target.type!=='direct'){setStatus('Choose a directional arrow to moderate.');return}
+    let r=Object.values(relations).find(v=>v.type==='moderation'&&v.source===pendingModerator&&v.targetRelation===id);
+    if(!r){const rid='rel-'+counter++;r=relations[rid]={id:rid,type:'moderation',source:pendingModerator,targetRelation:id,number:'',direction:'',label:''}}
+    select({kind:'relation',id:r.id});saveNow();
+    setStatus('Moderation added. Select another arrow to moderate, or click + Moderator to exit.');
+    return;
+  }
+  select({kind:'relation',id});setStatus((labelFor(target)||'Arrow')+' selected. Drag the routing point or edit the label.');
+}
+editor.on('nodeSelected',id=>select({kind:'node',id:String(id)}));
+editor.on('connectionSelected',e=>{const r=directFor(e.output_id,e.input_id);if(r)selectRelation(r.id)});
+editor.on('connectionCreated',createDirect);
+editor.on('nodeMoved',()=>{suppressClickUntil=Date.now()+180;fitWorld();scheduleSave();scheduleDecor()});
+editor.on('connectionRemoved',e=>{
+  const r=directFor(e.output_id,e.input_id);
+  if(r)delete relations[r.id];
+  cleanRelations();select(null);scheduleSave();scheduleDecor();
+});
+editor.on('nodeRemoved',id=>{
+  for(const [rid,r] of Object.entries(relations))if(r.source===String(id)||r.target===String(id))delete relations[rid];
+  cleanRelations();clearMode();select(null);scheduleSave();scheduleDecor();
+});
+function paintDecor(){
+  decorFrame=0;
+  if(!wrap.clientWidth||!wrap.clientHeight)return;
+  decor.setAttribute('viewBox','0 0 '+wrap.clientWidth+' '+wrap.clientHeight);
+  const routes=geometry(boxes(),relations);
+  let html='<defs><marker id="mb-arrow-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10" fill="#d17d00"/></marker></defs>';
+  for(const r of Object.values(relations)){
+    const g=routes[r.id];
+    if(!g)continue;
+    const marked=selected?.kind==='relation'&&selected.id===r.id;
+    if(r.type==='direct'){
+      const path=pathFor(r);
+      if(path){path.setAttribute('d',g.d);path.setAttribute('marker-end','url(#mb-arrow-head)');path.classList.toggle('mb-selected-path',marked)}
+    }else{
+      html+='<path class="mb-mod-path'+(marked?' mb-selected':'')+'" data-mb-relation="'+r.id+'" d="'+g.d+'" marker-end="url(#mb-arrow-head)"/>';
+    }
+    const label=labelLayout(r);
+    if(label){
+      html+='<text class="mb-relation-label" data-mb-relation="'+r.id+'" data-mb-drag="label" x="'+g.labelX+'" y="'+g.labelY+'" text-anchor="middle">'+
+        label.text.map((line,i)=>'<tspan x="'+g.labelX+'" dy="'+(i?33:0)+'">'+esc(line)+'</tspan>').join('')+'</text>';
+    }
+    if(marked&&mode!=='moderator'){
+      const point=r.waypoint||g.mid;
+      html+='<circle class="mb-route-handle" data-mb-relation="'+r.id+'" data-mb-drag="route" cx="'+point.x+'" cy="'+point.y+'" r="9"><title>Drag to reroute the arrow. Double-click to straighten it.</title></circle>';
+    }
+  }
+  decor.innerHTML=html;
+  const empty=Object.keys(nodes()).length===0;
+  root.querySelector('.mb-placeholder').hidden=!empty;tools('export').disabled=empty;
+}
 function scheduleDecor(){if(!decorFrame)decorFrame=requestAnimationFrame(paintDecor)}
-function addNode(kind){const count=Object.values(nodes()).filter(n=>n.data.kind==='construct').length,w=wrap.clientWidth,h=wrap.clientHeight,positions=[[35,150],[Math.max(330,w-300),220],[35,h-160],[Math.max(330,w-300),h-160],[Math.max(320,w/2-130),100]],pos=kind==='construct'?positions[count%positions.length]:kind==='moderator'?[Math.max(250,w/2-115),25]:[Math.max(250,w/2-160),h-140],label=kind==='construct'?'New Construct':kind==='moderator'?'Moderator':'Controls:';const id=editor.addNode(kind,kind==='construct'?1:0,kind==='construct'?1:0,pos[0],pos[1],'mb-type-'+kind,{kind,label},nodeHTML(label));prepareNodes();syncPositions(true);refreshConnections();select({kind:'node',id:String(id)});pendingModerator=kind==='moderator'?String(id):null;saveNow();openEditor({kind:'node',id:String(id)})}
-function openModal(title,html,edit){modalEdit=edit;modalOrigin=document.activeElement;root.querySelector('.mb-modal h3').textContent=title;modalBody.innerHTML=html;root.querySelector('.mb-shell').inert=true;const nav=document.querySelector('.deck-controls');if(nav){navWasInert=nav.inert;nav.inert=true;}overlay.hidden=false;requestAnimationFrame(()=>{const field=modalBody.querySelector('input,textarea,button');field?.focus();field?.select?.()})}
-function closeModal(){overlay.hidden=true;root.querySelector('.mb-shell').inert=false;const nav=document.querySelector('.deck-controls');if(nav)nav.inert=navWasInert;modalEdit=null;(modalOrigin?.isConnected?modalOrigin:host).focus();editor.drag=false;editor.connection=false;editor.ele_selected=null}
-function openEditor(value){if(value.kind==='node'){const n=nodeData(value.id);if(!n)return;openModal('Edit '+(n.data.kind==='control'?'Controls':n.data.kind==='moderator'?'Moderator':'Construct'),'<label for="mb-edit-label">'+(n.data.kind==='control'?'Control variables':'Name')+'<textarea id="mb-edit-label" data-mb-field="label" maxlength="180">'+esc(n.data.label)+'</textarea></label><div class="mb-modal-actions"><button type="button" data-mb-cancel>Cancel</button><button type="button" class="mb-primary" data-mb-save>Save</button></div>',value)}else{const r=relations[value.id];if(!r)return;openModal(r.type==='moderation'?'Edit Moderator Relationship':'Edit Hypothesis','<label for="mb-edit-number">Hypothesis Number<input id="mb-edit-number" data-mb-field="number" value="'+esc(r.number)+'" maxlength="24"></label><label for="mb-edit-direction">Direction<select id="mb-edit-direction" data-mb-field="direction"><option value="+"'+(r.direction==='+'?' selected':'')+'>Positive (+)</option><option value="-"'+(r.direction==='-'?' selected':'')+'>Negative (&minus;)</option><option value=""'+(!r.direction?' selected':'')+'>Unspecified</option></select></label><label for="mb-edit-optional">Optional Label<input id="mb-edit-optional" data-mb-field="optional" value="'+esc(r.label)+'" maxlength="80"></label><p class="mb-edit-error" role="status"></p><div class="mb-modal-actions"><button type="button" data-mb-cancel>Cancel</button><button type="button" class="mb-primary" data-mb-save>Save</button></div>',value)}}
-function saveEditor(){if(!modalEdit)return;if(modalEdit.kind==='node'){const label=modalBody.querySelector('[data-mb-field=label]').value.trim();if(!label){modalBody.querySelector('textarea').focus();return}const node=nodeData(modalEdit.id);node.data.label=label;node.html=nodeHTML(label);nodeElement(node.id).querySelector('.drawflow_content_node').innerHTML=node.html;prepareNodes();syncPositions(true);refreshConnections();select({kind:'node',id:String(node.id)});pendingModerator=node.data.kind==='moderator'?String(node.id):null;setStatus(pendingModerator?'Moderator selected. Click an existing hypothesis arrow to attach it.':'Construct saved. Drag it to arrange your model.')}else{const r=relations[modalEdit.id],number=modalBody.querySelector('[data-mb-field=number]').value.trim();if(!number||Object.values(relations).some(other=>other.id!==r.id&&other.number.toUpperCase()===number.toUpperCase())){modalBody.querySelector('.mb-edit-error').textContent='Enter a unique hypothesis number.';return}r.number=number;r.direction=modalBody.querySelector('[data-mb-field=direction]').value;r.label=modalBody.querySelector('[data-mb-field=optional]').value.trim();setStatus(labelFor(r)+' saved.')}saveNow();scheduleDecor();closeModal()}
-function deleteSelected(){if(!selected)return;const value=selected;selected=null;pendingModerator=null;if(value.kind==='node')editor.removeNodeId('node-'+value.id);else{const r=relations[value.id];if(r?.type==='direct')editor.removeSingleConnection(r.source,r.target,'output_1','input_1');else delete relations[value.id]}cleanRelations();select(null);saveNow();scheduleDecor();setStatus('Selection deleted. Attached moderator relationships are removed with their hypothesis.')}
-function chooseNode(id){const node=nodeData(id);if(!node)return;if(linkMode){if(node.data.kind!=='construct'){setStatus('Choose a construct as the source or target.');return}if(!sourceNode){sourceNode=String(id);select({kind:'node',id:String(id)});setStatus('Source selected. Select the target construct.')}else if(sourceNode===String(id))setStatus('Select a different target construct.');else{if(directFor(sourceNode,id)){setStatus('These constructs are already connected. Select that arrow to edit it.');linkMode=false;sourceNode=null;root.querySelector('[data-mb-hypothesis]').setAttribute('aria-pressed','false');return}editor.addConnection(sourceNode,String(id),'output_1','input_1')}}else nodeSelected(id)}
-root.addEventListener('click',event=>{const button=event.target.closest('button');if(button){if(button.dataset.mbAdd){addNode(button.dataset.mbAdd);return}if(button.hasAttribute('data-mb-hypothesis')){linkMode=!linkMode;sourceNode=null;pendingModerator=null;button.setAttribute('aria-pressed',String(linkMode));setStatus(linkMode?'Select the source construct, then the target construct.':'Relationship mode cancelled.');return}if(button.hasAttribute('data-mb-edit')){if(selected)openEditor(selected);return}if(button.hasAttribute('data-mb-delete')){deleteSelected();return}if(button.hasAttribute('data-mb-save')){saveEditor();return}if(button.hasAttribute('data-mb-cancel')){closeModal();return}if(button.hasAttribute('data-mb-reset')){openModal('Clear Model','<p>Clear your conceptual model? This will remove all constructs and relationships.</p><div class="mb-modal-actions"><button type="button" data-mb-cancel>Cancel</button><button type="button" class="mb-primary" data-mb-clear>Clear Model</button></div>',{kind:'reset'});return}if(button.hasAttribute('data-mb-clear')){clearTimeout(saveTimeout);loading=true;editor.clear();relations={};counter=1;selected=null;pendingModerator=null;sourceNode=null;linkMode=false;root.querySelector('[data-mb-hypothesis]').setAttribute('aria-pressed','false');loading=false;try{window.Session6AssignmentModelStore.save(null)}catch(error){}closeModal();select(null);paintDecor();setStatus('Start by adding your constructs.');return}if(button.hasAttribute('data-mb-export')){exportPNG();return}}const relationTarget=event.target.closest('[data-mb-relation]');if(relationTarget){selectRelation(relationTarget.dataset.mbRelation);return}const node=event.target.closest('.drawflow-node');if(node&&Date.now()>suppressClickUntil){chooseNode(node.id.slice(5));return}if(event.target===host||event.target===editor.precanvas){if(!linkMode){pendingModerator=null;select(null)}}});
-root.addEventListener('dblclick',event=>{const node=event.target.closest('.drawflow-node'),r=event.target.closest('[data-mb-relation]');if(node){event.preventDefault();openEditor({kind:'node',id:node.id.slice(5)})}else if(r)openEditor({kind:'relation',id:r.dataset.mbRelation});else if(event.target.classList.contains('main-path')){const classes=event.target.parentElement.classList,source=[...classes].find(c=>c.startsWith('node_out_node-'))?.slice(14),target=[...classes].find(c=>c.startsWith('node_in_node-'))?.slice(13),relation=directFor(source,target);if(relation)openEditor({kind:'relation',id:relation.id})}});
-wrap.addEventListener('wheel',event=>event.preventDefault(),{passive:false});root.addEventListener('keydown',event=>{if(!overlay.hidden){event.stopPropagation();if(event.key==='Escape'){event.preventDefault();closeModal();return}if(event.key==='Tab'){const f=[...overlay.querySelectorAll('button,input,textarea,select')].filter(e=>!e.disabled),first=f[0],last=f[f.length-1];if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}}if(event.key==='Enter'&&event.target.matches('input')){event.preventDefault();saveEditor()}return}if(event.target.closest('input,textarea,select,button')){event.stopPropagation();return}if(event.target.closest('.mb-canvas-wrap')){event.stopPropagation();if(['Delete','Backspace'].includes(event.key)){event.preventDefault();deleteSelected()}if(event.key==='Escape'){event.preventDefault();linkMode=false;sourceNode=null;pendingModerator=null;editor.drag=false;editor.connection=false;editor.connection_ele?.remove();editor.connection_ele=null;root.querySelector('[data-mb-hypothesis]').setAttribute('aria-pressed','false');setStatus('Drawing cancelled.')}if(['Enter',' '].includes(event.key)&&event.target.closest('.drawflow-node')){event.preventDefault();chooseNode(event.target.closest('.drawflow-node').id.slice(5))}}},true);
-// Native mousemove/up outside the canvas still finish the library drag safely.
-window.addEventListener('mouseup',event=>{if(editor.drag||editor.connection)editor.dragEnd(event)});window.addEventListener('resize',()=>{fitWorld();refreshConnections();scheduleDecor()});document.addEventListener('fullscreenchange',()=>requestAnimationFrame(refreshConnections));new MutationObserver(()=>{if(root.classList.contains('active'))requestAnimationFrame(refreshConnections);else if(!overlay.hidden)closeModal()}).observe(root,{attributes:true,attributeFilter:['class']});
-function wrapLabel(label,width){const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');ctx.font='26px Arial';const lines=[];for(const paragraph of label.split(/\r?\n/)){let line='';for(const word of paragraph.split(/\s+/)){if(line&&ctx.measureText(line+' '+word).width>width){lines.push(line);line=word}else line+=(line?' ':'')+word}lines.push(line)}return lines}
-function exportSVG(){syncPositions();refreshConnections();const w=wrap.clientWidth,h=wrap.clientHeight;let svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'"><rect width="100%" height="100%" fill="white"/><defs><marker id="export-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10" fill="#F5A623"/></marker></defs>';for(const r of Object.values(relations)){const geometry=relationGeometry(r);if(!geometry)throw Error('Missing relation geometry');svg+='<path d="'+geometry.d+'" fill="none" stroke="#F5A623" stroke-width="3.5"'+(r.type==='moderation'?' stroke-dasharray="8 6"':'')+' marker-end="url(#export-arrow)"/><text x="'+geometry.labelX+'" y="'+geometry.labelY+'" text-anchor="middle" font-family="Arial,sans-serif" font-size="24" font-weight="600" fill="#F5A623" stroke="white" stroke-width="7" paint-order="stroke" stroke-linejoin="round">'+esc(labelFor(r))+'</text>'}for(const node of Object.values(nodes())){const box=nodeBox(node.id),kind=node.data.kind,lines=wrapLabel(node.data.label,box.w-36),startY=box.y+box.h/2-(lines.length-1)*16+9;svg+='<rect x="'+box.x+'" y="'+box.y+'" width="'+box.w+'" height="'+box.h+'" rx="10" fill="white" stroke="'+(kind==='moderator'?'#F5A623':kind==='control'?'#9CA3AF':'#7898AF')+'" stroke-width="1.8"'+(kind==='control'?' stroke-dasharray="8 6"':'')+'/><text x="'+(box.x+box.w/2)+'" y="'+startY+'" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" fill="'+(kind==='control'?'#60666d':'#202d36')+'">'+lines.map((line,i)=>'<tspan x="'+(box.x+box.w/2)+'" dy="'+(i?32:0)+'">'+esc(line)+'</tspan>').join('')+'</text>'}return{svg:svg+'</svg>',width:w,height:h}}
-async function exportPNG(){if(!Object.keys(nodes()).length)return;try{saveNow();const {svg,width,height}=exportSVG(),url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'})),image=new Image();await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;image.src=url});const canvas=document.createElement('canvas');canvas.width=width*2;canvas.height=height*2;const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);URL.revokeObjectURL(url);const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error('PNG encoding failed');const pngURL=URL.createObjectURL(blob),a=document.createElement('a');a.href=pngURL;a.download='Session6_Conceptual_Model.png';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(pngURL),5000);setStatus('PNG exported. Your model is also included in the final assignment PDF.')}catch(error){setStatus('PNG export failed. Your model is saved; please try Export PNG again.')}}
-function restore(saved){clearTimeout(saveTimeout);loading=true;editor.clear();relations={};counter=1;selected=null;pendingModerator=null;sourceNode=null;linkMode=false;root.querySelector('[data-mb-hypothesis]').setAttribute('aria-pressed','false');try{if(saved?.graph?.drawflow?.Home?.data){for(const n of Object.values(saved.graph.drawflow.Home.data)){n.html=nodeHTML(n.data.label);n.class='mb-type-'+n.data.kind;n.typenode=false}relations=saved.relations||{};counter=saved.counter||1;editor.import(saved.graph)}}finally{loading=false;cleanRelations();prepareNodes();syncPositions();refreshConnections();select(null);paintDecor()}}
-async function image(){const panel=root.closest('[data-section]'),wasHidden=panel.hidden,oldStyle=panel.getAttribute('style');if(wasHidden){panel.hidden=false;panel.style.cssText='position:fixed;left:-10000px;top:0;width:'+Math.max(360,document.getElementById('assignment-content').clientWidth)+'px;visibility:hidden;pointer-events:none'}let url;try{await document.fonts.ready;syncPositions(true);refreshConnections();saveNow();const {svg,width,height}=exportSVG();url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));const img=new Image();img.src=url;await img.decode();const c=document.createElement('canvas');c.width=width*2;c.height=height*2;const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);return {dataUrl:c.toDataURL('image/png'),width:c.width,height:c.height}}finally{if(url)URL.revokeObjectURL(url);if(wasHidden){panel.hidden=true;if(oldStyle===null)panel.removeAttribute('style');else panel.setAttribute('style',oldStyle)}}}
-
-window.Session6AssignmentModel={restore:value=>restore(value?JSON.parse(JSON.stringify(value)):null),refresh:()=>{fitWorld();refreshConnections()},image,snapshot:()=>{saveNow();return window.Session6AssignmentModelStore.load()}};
-restore(window.Session6AssignmentModelStore.load());document.fonts.ready.then(()=>{fitWorld();refreshConnections()});document.dispatchEvent(new Event('assignment-model-ready'));
+function vacantPosition(w,h){
+  const occupied=Object.values(boxes());
+  const available=(x,y)=>occupied.every(b=>x+w+28<=b.x||x>=b.x+b.w+28||y+h+28<=b.y||y>=b.y+b.h+28);
+  const {width,height}=modelBounds();
+  for(let y=35;y+h<=height-25;y+=60){
+    for(let x=35;x+w<=width-25;x+=60)if(available(x,y))return {x,y};
+  }
+  return {x:35,y:Math.ceil(Math.max(0,...occupied.map(b=>b.y+b.h)))+45};
+}
+function addNode(kind,label){
+  const layout=nodeLayout({kind,label}),{x,y}=vacantPosition(layout.w,layout.h),ports=kind==='text'?0:1;
+  const id=String(editor.addNode(kind,ports,ports,x,y,'mb-type-'+kind,{kind,label},nodeHTML(label)));
+  prepareNodes();fitWorld();refreshConnections();select({kind:'node',id});return id;
+}
+function openModal(title,html,edit){
+  modalEdit=edit;modalOrigin=document.activeElement;
+  root.querySelector('.mb-modal h3').textContent=title;modalBody.innerHTML=html;
+  root.querySelector('.mb-shell').inert=true;
+  const nav=document.querySelector('.deck-controls');if(nav){navWasInert=nav.inert;nav.inert=true}
+  overlay.hidden=false;
+  requestAnimationFrame(()=>{const field=modalBody.querySelector('input,textarea,button');field?.focus();field?.select?.()});
+}
+function closeModal(){
+  if(overlay.hidden)return;
+  overlay.hidden=true;root.querySelector('.mb-shell').inert=false;
+  const nav=document.querySelector('.deck-controls');if(nav)nav.inert=navWasInert;
+  modalEdit=null;
+  (modalOrigin?.isConnected?modalOrigin:viewport).focus();
+  editor.drag=false;editor.connection=false;editor.ele_selected=null;
+}
+const actions=(extra='')=>'<div class="mb-modal-actions">'+extra+'<button type="button" data-mb-cancel>Cancel</button><button type="button" class="mb-primary" data-mb-save>Save</button></div>';
+function openEditor(value){
+  if(value.kind==='node'||value.kind==='new'){
+    const data=value.kind==='node'?nodeData(value.id)?.data:{kind:value.type,label:''};
+    if(!data)return;
+    const name={construct:'Construct',control:'Control',moderator:'Moderator',text:'Text'}[data.kind];
+    openModal((value.kind==='new'?'Add ':'Edit ')+name,'<label for="mb-edit-label">'+(data.kind==='text'?'Text':'Name')+'<textarea id="mb-edit-label" data-mb-field="label" maxlength="500">'+esc(data.label)+'</textarea></label>'+actions(),value);
+    return;
+  }
+  const r=relations[value.id];
+  if(!r)return;
+  openModal(r.type==='moderation'?'Edit Moderation':'Edit Arrow',
+    '<label>Hypothesis label (optional)<input data-mb-field="number" value="'+esc(r.number||'')+'" maxlength="80"></label>'+
+    '<label>Direction (optional)<select data-mb-field="direction"><option value="">Unspecified</option><option value="+"'+(r.direction==='+'?' selected':'')+'>Positive (+)</option><option value="-"'+(r.direction==='-'?' selected':'')+'>Negative (&minus;)</option></select></label>'+
+    '<label>Additional text (optional)<input data-mb-field="optional" value="'+esc(r.label||'')+'" maxlength="180"></label>'+
+    actions('<button type="button" data-mb-straighten>Straighten arrow</button>'),value);
+}
+function saveEditor(){
+  if(!modalEdit)return;
+  const value=modalEdit;
+  if(value.kind==='node'||value.kind==='new'){
+    const field=modalBody.querySelector('[data-mb-field=label]'),label=field.value.trim();
+    if(!label){field.focus();return}
+    if(value.kind==='new')addNode(value.type,label);
+    else{
+      const node=nodeData(value.id);
+      node.data.label=label;node.html=nodeHTML(label);
+      prepareNodes();fitWorld();refreshConnections();
+      select({kind:'node',id:value.id});
+    }
+    setStatus(value.type==='text'||nodeData(value.id)?.data.kind==='text'?'Text saved. Drag it anywhere on the canvas.':'Saved. Drag to move or resize from the lower-right corner.');
+  }else{
+    const r=relations[value.id],field=name=>modalBody.querySelector('[data-mb-field='+name+']').value.trim();
+    r.number=field('number');r.direction=field('direction');r.label=field('optional');
+    if(value.straighten)delete r.waypoint;
+    scheduleDecor();setStatus('Arrow saved.');
+  }
+  saveNow();closeModal();
+}
+function deleteSelected(){
+  if(!selected)return;
+  const value=selected;
+  clearMode();select(null);
+  if(value.kind==='node')editor.removeNodeId('node-'+value.id);
+  else{
+    const r=relations[value.id];
+    if(r?.type==='direct')editor.removeSingleConnection(r.source,r.target,'output_1','input_1');
+    else delete relations[value.id];
+  }
+  cleanRelations();refreshConnections();saveNow();setStatus('Selection deleted.');
+}
+function restore(saved){
+  clearTimeout(saveTimeout);loading=true;
+  clearMode();select(null);editor.clear();relations={};counter=1;
+  try{
+    if(saved?.graph?.drawflow?.Home?.data){
+      const {graph,relations:stored,counter:next}=clone(saved);
+      for(const n of Object.values(graph.drawflow.Home.data)){
+        n.html=nodeHTML(n.data.label);n.class='mb-type-'+n.data.kind;n.typenode=false;
+        if(n.data.kind!=='text'){
+          n.inputs.input_1??={connections:[]};n.outputs.output_1??={connections:[]};
+        }
+      }
+      relations=stored||{};counter=next||1;editor.import(graph);
+    }
+  }finally{
+    loading=false;cleanRelations();prepareNodes();fitWorld();refreshConnections();paintDecor();
+  }
+}
+function replaceModel(value){
+  restore(value);
+  history.splice(0,history.length,JSON.stringify(model()));
+  historyIndex=0;updateHistory();
+}
+async function image(){
+  const value=model();
+  const result=await window.Session6AssignmentReportModel(value);
+  const img=new Image();img.src=result.dataUrl;await img.decode();
+  const scale=Math.min(2,8192/Math.max(result.width,result.height),Math.sqrt(32000000/(result.width*result.height)));
+  const canvas=document.createElement('canvas');canvas.width=Math.ceil(result.width*scale);canvas.height=Math.ceil(result.height*scale);
+  const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+  return {canvas,dataUrl:canvas.toDataURL('image/png'),width:canvas.width,height:canvas.height};
+}
+async function exportPNG(){
+  if(!Object.keys(nodes()).length)return;
+  try{
+    saveNow();const {canvas}=await image();
+    const png=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+    if(!png)throw Error('PNG encoding failed');
+    const url=URL.createObjectURL(png),a=document.createElement('a');
+    a.href=url;a.download=storageKey?'Session8_Conceptual_Model.png':'Session6_Conceptual_Model.png';
+    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);setStatus('PNG exported.');
+  }catch(error){setStatus('PNG export failed. Your model is saved; please try again.')}
+}
+function chooseTool(next){
+  const prior=mode;
+  const possible=selected?.kind==='node'?nodeData(selected.id):null;
+  clearMode();
+  if(prior===next){setStatus('Drawing mode cancelled.');return}
+  mode=next;
+  tools(next==='arrow'?'hypothesis':'moderator').setAttribute('aria-pressed','true');
+  if(next==='moderator'&&isConnectable(possible))pendingModerator=String(possible.id);
+  setStatus(next==='arrow'?'Select the source construct, then the target construct.':
+    pendingModerator?'Select an existing arrow to moderate.':'Select a construct to act as moderator, then select an existing arrow.');
+}
+root.addEventListener('click',event=>{
+  const button=event.target.closest('button');
+  if(button){
+    if(button.dataset.mbAdd){clearMode();openEditor({kind:'new',type:button.dataset.mbAdd});return}
+    if(button.hasAttribute('data-mb-text')){clearMode();openEditor({kind:'new',type:'text'});return}
+    if(button===arrowButton){chooseTool('arrow');return}
+    if(button===moderatorButton){chooseTool('moderator');return}
+    if(button===tools('edit')){if(selected)openEditor(selected);return}
+    if(button===tools('delete')){deleteSelected();return}
+    if(button===tools('undo')){travel(-1);return}
+    if(button===tools('redo')){travel(1);return}
+    if(button===tools('fit')){fit();return}
+    if(button.dataset.mbZoom){zoom(button.dataset.mbZoom==='in'?1.25:.8);return}
+    if(button.hasAttribute('data-mb-save')){saveEditor();return}
+    if(button.hasAttribute('data-mb-straighten')){modalEdit.straighten=true;saveEditor();return}
+    if(button.hasAttribute('data-mb-cancel')){closeModal();return}
+    if(button===tools('reset')){
+      openModal('Clear Model','<p>Clear all constructs, arrows and text on the canvas?</p><div class="mb-modal-actions"><button type="button" data-mb-cancel>Cancel</button><button type="button" data-mb-clear>Clear Model</button></div>',{kind:'reset'});
+      return;
+    }
+    if(button.hasAttribute('data-mb-clear')){restore(null);saveNow();closeModal();fit();setStatus('Start by adding your constructs.');return}
+    if(button===tools('export')){exportPNG();return}
+  }
+  if(Date.now()<=suppressClickUntil)return;
+  const relation=event.target.closest('[data-mb-relation]');
+  if(relation){selectRelation(relation.dataset.mbRelation);return}
+  const node=event.target.closest('.drawflow-node');
+  if(node){chooseNode(node.id.slice(5));return}
+  if(viewport.contains(event.target)&&!mode&&!event.target.closest('.main-path'))select(null);
+});
+root.addEventListener('dblclick',event=>{
+  const node=event.target.closest('.drawflow-node'),target=event.target.closest('[data-mb-relation]');
+  if(node&&!event.target.closest('.mb-resize-handle')){
+    event.preventDefault();clearMode();openEditor({kind:'node',id:node.id.slice(5)});
+  }else if(target){
+    clearMode();openEditor({kind:'relation',id:target.dataset.mbRelation});
+  }else if(event.target.matches('.main-path')&&selected?.kind==='relation'){
+    clearMode();openEditor(selected);
+  }
+});
+function logicalPoint(event){
+  const r=wrap.getBoundingClientRect(),factor=scale();
+  return {x:(event.clientX-r.left)/factor,y:(event.clientY-r.top)/factor};
+}
+viewport.addEventListener('pointerdown',event=>{
+  if(event.button!==0&&event.button!==1)return;
+  const handle=event.target.closest('.mb-resize-handle'),target=event.target.closest('[data-mb-drag]');
+  if(handle){
+    const id=handle.closest('.drawflow-node').id.slice(5),node=nodeData(id),{w,h}=nodeLayout(node.data);
+    select({kind:'node',id});gesture={kind:'resize',node,w,h,point:logicalPoint(event)};
+  }else if(target&&!mode){
+    const r=relations[target.dataset.mbRelation];
+    const g=geometry(boxes(),relations)[r.id];
+    if(!g)return;
+    const point=logicalPoint(event),label=target.dataset.mbDrag==='label';
+    select({kind:'relation',id:r.id});
+    gesture={kind:label?'label':'route',relation:r,point,
+      origin:label?{x:g.labelX-g.mid.x,y:g.labelY-g.mid.y}:r.waypoint||g.mid};
+  }else if(!event.target.closest('.drawflow-node,.main-path,[data-mb-relation]')){
+    gesture={kind:'pan',x:event.clientX,y:event.clientY,viewX:view.x,viewY:view.y,scale:scale()/view.zoom};
+  }else return;
+  gesture.pointerId=event.pointerId;
+  event.preventDefault();event.stopPropagation();
+  viewport.focus({preventScroll:true});viewport.setPointerCapture(event.pointerId);
+},true);
+window.addEventListener('pointermove',event=>{
+  if(!gesture||gesture.pointerId!==event.pointerId)return;
+  if(gesture.kind==='pan'){
+    const dx=event.clientX-gesture.x,dy=event.clientY-gesture.y;
+    if(!gesture.changed&&Math.hypot(dx,dy)<3)return;
+    gesture.changed=true;
+    view.fit=false;view.x=gesture.viewX+dx/gesture.scale;view.y=gesture.viewY+dy/gesture.scale;fitWorld();return;
+  }
+  const point=logicalPoint(event),dx=point.x-gesture.point.x,dy=point.y-gesture.point.y;
+  if(!gesture.changed&&Math.hypot(dx,dy)<3)return;
+  gesture.changed=true;
+  if(gesture.kind==='resize'){
+    gesture.node.data.width=Math.max(125,Math.round(gesture.w+dx));
+    gesture.node.data.height=Math.max(92,Math.round(gesture.h+dy));
+    positionNode(gesture.node);refreshConnections();
+  }else if(gesture.kind==='route'){
+    gesture.relation.waypoint={x:Math.max(0,gesture.origin.x+dx),y:Math.max(0,gesture.origin.y+dy)};
+  }else{
+    gesture.relation.labelOffset={x:gesture.origin.x+dx,y:gesture.origin.y+dy};
+  }
+  scheduleDecor();
+},true);
+function finishGesture(event){
+  if(!gesture||gesture.pointerId!==event.pointerId)return;
+  if(gesture.changed){
+    suppressClickUntil=Date.now()+180;
+    if(gesture.kind!=='pan'){fitWorld();refreshConnections();saveNow()}
+  }
+  gesture=null;
+}
+window.addEventListener('pointerup',finishGesture,true);
+window.addEventListener('pointercancel',finishGesture,true);
+viewport.addEventListener('wheel',event=>{event.preventDefault();zoom(event.deltaY<0?1.1:1/1.1)},{passive:false});
+root.addEventListener('keydown',event=>{
+  event.stopPropagation();
+  if(!overlay.hidden){
+    if(event.key==='Escape'){event.preventDefault();closeModal();return}
+    if(event.key==='Tab'){
+      const fields=[...overlay.querySelectorAll('button,input,textarea,select')].filter(e=>!e.disabled),first=fields[0],last=fields.at(-1);
+      if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
+      else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
+    }
+    if(event.key==='Enter'&&event.target.matches('input')){event.preventDefault();saveEditor()}
+    return;
+  }
+  if((event.ctrlKey||event.metaKey)&&['z','y'].includes(event.key.toLowerCase())){
+    event.preventDefault();travel(event.shiftKey||event.key.toLowerCase()==='y'?1:-1);return;
+  }
+  if(event.key==='Escape'){
+    clearMode();select(null);editor.drag=false;editor.connection=false;
+    editor.connection_ele?.remove();editor.connection_ele=null;setStatus('Drawing cancelled.');return;
+  }
+  if(event.target.closest('.mb-canvas-wrap')){
+    if(['Delete','Backspace'].includes(event.key)){event.preventDefault();deleteSelected()}
+    const node=event.target.closest('.drawflow-node');
+    if(node&&['Enter',' '].includes(event.key)){event.preventDefault();chooseNode(node.id.slice(5))}
+  }
+},true);
+window.addEventListener('mouseup',event=>{if(editor.drag||editor.connection)editor.dragEnd(event)});
+window.addEventListener('pagehide',()=>{if(saveTimeout)saveNow()});
+new ResizeObserver(()=>{fitWorld();refreshConnections()}).observe(viewport);
+document.addEventListener('fullscreenchange',()=>requestAnimationFrame(()=>{fitWorld();refreshConnections()}));
+new MutationObserver(()=>{
+  if(visibilityRoot.classList.contains('active'))requestAnimationFrame(()=>{fitWorld();refreshConnections()});
+  else if(!overlay.hidden)closeModal();
+}).observe(visibilityRoot,{attributes:true,attributeFilter:['class']});
+if(!storageKey){
+  window.Session6AssignmentModel={restore:replaceModel,refresh:()=>{fitWorld();refreshConnections()},image,snapshot:()=>{saveNow();return store.load()}};
+}
+try{replaceModel(store.load())}
+catch(error){replaceModel(null);setStatus('The saved model could not be loaded.')}
+document.fonts.ready.then(()=>{fitWorld();refreshConnections()});
+if(!storageKey)document.dispatchEvent(new Event('assignment-model-ready'));
 })();
