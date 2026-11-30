@@ -16,4 +16,7 @@
 #conceptual-model-builder .mb-route-handle{fill:white;stroke:#d17d00;stroke-width:2;pointer-events:all;cursor:move;touch-action:none}
 #conceptual-model-builder .mb-relation-label{cursor:move;touch-action:none;font-family:Arial,sans-serif;fill:#b56c00}
 #conceptual-model-builder .drawflow .connection .main-path.mb-selected-path{stroke-width:5px}
+#conceptual-model-builder .mb-direct-hit{fill:none;stroke:transparent;stroke-width:18px;vector-effect:non-scaling-stroke;pointer-events:stroke;cursor:pointer}
+#conceptual-model-builder[data-mb-targeting-arrow] .connection:has(> .mb-direct-hit:hover) > .main-path{stroke:#b56c00;stroke-width:6px}
+#conceptual-model-builder[data-mb-targeting-arrow] .mb-decorations [data-mb-relation]{pointer-events:none}
 #conceptual-model-builder .mb-modal textarea{min-height:92px}

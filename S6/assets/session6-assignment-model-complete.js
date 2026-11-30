@@ -19,8 +19,8 @@ const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>
 const clone=value=>JSON.parse(JSON.stringify(value));
 const baseWidth=Number(root.dataset.worldWidth)||1200,baseHeight=Number(root.dataset.worldHeight)||560;
 const view={zoom:1,x:0,y:0,fit:true};
-const history=[],arrowButton=root.querySelector('[data-mb-hypothesis]'),moderatorButton=root.querySelector('[data-mb-moderator]');
-let editor,relations={},counter=1,selected=null,mode=null,sourceNode=null,pendingModerator=null,loading=false;
+const history=[],arrowButton=root.querySelector('[data-mb-hypothesis]');
+let editor,relations={},counter=1,selected=null,mode=null,sourceNode=null,loading=false;
 let saveTimeout=0,decorFrame=0,geometryDepth=0,modalEdit=null,modalOrigin=null,navWasInert=false,suppressClickUntil=0;
 let historyIndex=-1,gesture=null,visibilityRoot=root.closest('.slide')||root;
 const scale=()=>wrap.getBoundingClientRect().width/wrap.offsetWidth||1;
@@ -161,35 +161,35 @@ function prepareNodes(){
   }
 }
 function clearMode(){
-  mode=null;sourceNode=null;pendingModerator=null;
+  mode=null;sourceNode=null;
   arrowButton.setAttribute('aria-pressed','false');
-  moderatorButton.setAttribute('aria-pressed','false');
+  root.removeAttribute('data-mb-targeting-arrow');
+  scheduleDecor();
 }
-const isConnectable=n=>Boolean(n&&n.data.kind!=='text');
+const isDirectEndpoint=n=>Boolean(n&&['construct','control'].includes(n.data.kind));
 function chooseNode(id){
   const node=nodeData(id);
   if(!node)return;
   select({kind:'node',id:String(id)});
-  if(mode==='moderator'){
-    if(!isConnectable(node)){setStatus('Choose a construct to act as moderator.');return}
-    pendingModerator=String(id);
-    setStatus('Select an existing arrow to moderate.');
+  if(mode!=='arrow')return;
+  if(!sourceNode){
+    const isModerator=node.data.kind==='moderator';
+    if(!isModerator&&!isDirectEndpoint(node)){setStatus('Choose a construct, control or moderator as the source.');return}
+    sourceNode=String(id);
+    root.toggleAttribute('data-mb-targeting-arrow',isModerator);
+    setStatus(isModerator?'Select an existing relationship arrow to moderate.':'Select the target construct or control.');
     return;
   }
-  if(mode==='arrow'){
-    if(!isConnectable(node)){setStatus('Choose a construct or control box.');return}
-    if(!sourceNode){sourceNode=String(id);setStatus('Select the target construct.');return}
-    if(sourceNode===String(id)){setStatus('Choose a different target.');return}
-    if(directFor(sourceNode,id)){setStatus('This arrow already exists.');clearMode();return}
-    editor.addConnection(sourceNode,String(id),'output_1','input_1');
-    return;
-  }
-  if(node.data.kind==='moderator'){mode='moderator';pendingModerator=String(id);moderatorButton.setAttribute('aria-pressed','true');setStatus('Select an existing arrow to moderate.')}
+  if(root.hasAttribute('data-mb-targeting-arrow')){setStatus('Select an existing relationship arrow to moderate.');return}
+  if(!isDirectEndpoint(node)){setStatus('Choose a construct or control as the target.');return}
+  if(sourceNode===String(id)){setStatus('Choose a different target.');return}
+  if(directFor(sourceNode,id)){setStatus('This arrow already exists.');clearMode();return}
+  editor.addConnection(sourceNode,String(id),'output_1','input_1');
 }
 function createDirect(event){
   if(loading)return;
   const source=String(event.output_id),target=String(event.input_id);
-  if(source===target||!isConnectable(nodeData(source))||!isConnectable(nodeData(target))){
+  if(source===target||!isDirectEndpoint(nodeData(source))||!isDirectEndpoint(nodeData(target))){
     editor.removeSingleConnection(source,target,'output_1','input_1');return;
   }
   let r=directFor(source,target);
@@ -200,12 +200,18 @@ function createDirect(event){
 function selectRelation(id){
   const target=relations[id];
   if(!target)return;
-  if(mode==='moderator'&&pendingModerator){
-    if(target.type!=='direct'){setStatus('Choose a directional arrow to moderate.');return}
-    let r=Object.values(relations).find(v=>v.type==='moderation'&&v.source===pendingModerator&&v.targetRelation===id);
-    if(!r){const rid='rel-'+counter++;r=relations[rid]={id:rid,type:'moderation',source:pendingModerator,targetRelation:id,number:'',direction:'',label:''}}
+  if(mode==='arrow'){
+    if(!root.hasAttribute('data-mb-targeting-arrow')){
+      setStatus(sourceNode?'Select the target construct or control.':'Select a construct, control or moderator as the source.');
+      return;
+    }
+    if(target.type!=='direct'){setStatus('Choose an existing direct relationship arrow to moderate.');return}
+    const existing=Object.values(relations).find(r=>r.type==='moderation'&&r.source===sourceNode&&r.targetRelation===id);
+    const rid=existing?.id||'rel-'+counter++;
+    const r=existing||(relations[rid]={id:rid,type:'moderation',source:sourceNode,targetRelation:id,number:'',direction:'',label:''});
+    clearMode();
     select({kind:'relation',id:r.id});saveNow();
-    setStatus('Moderation added. Select another arrow to moderate, or click + Moderator to exit.');
+    setStatus(existing?'This moderation arrow already exists.':'Moderation added. Edit Selected to add a hypothesis label.');
     return;
   }
   select({kind:'relation',id});setStatus((labelFor(target)||'Arrow')+' selected. Drag the routing point or edit the label.');
@@ -229,13 +235,26 @@ function paintDecor(){
   decor.setAttribute('viewBox','0 0 '+wrap.clientWidth+' '+wrap.clientHeight);
   const routes=geometry(boxes(),relations);
   let html='<defs><marker id="mb-arrow-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10" fill="#d17d00"/></marker></defs>';
+  let routeHandle='';
   for(const r of Object.values(relations)){
     const g=routes[r.id];
     if(!g)continue;
     const marked=selected?.kind==='relation'&&selected.id===r.id;
     if(r.type==='direct'){
       const path=pathFor(r);
-      if(path){path.setAttribute('d',g.d);path.setAttribute('marker-end','url(#mb-arrow-head)');path.classList.toggle('mb-selected-path',marked)}
+      if(path){
+        path.setAttribute('d',g.d);
+        path.setAttribute('marker-end','url(#mb-arrow-head)');
+        path.classList.toggle('mb-selected-path',marked);
+        let hit=path.parentElement.querySelector('.mb-direct-hit');
+        if(!hit){
+          hit=document.createElementNS('http://www.w3.org/2000/svg','path');
+          hit.classList.add('mb-direct-hit');
+          hit.dataset.mbRelation=r.id;
+          path.after(hit);
+        }
+        hit.setAttribute('d',g.d);
+      }
     }else{
       html+='<path class="mb-mod-path'+(marked?' mb-selected':'')+'" data-mb-relation="'+r.id+'" d="'+g.d+'" marker-end="url(#mb-arrow-head)"/>';
     }
@@ -244,12 +263,12 @@ function paintDecor(){
       html+='<text class="mb-relation-label" data-mb-relation="'+r.id+'" data-mb-drag="label" x="'+g.labelX+'" y="'+g.labelY+'" text-anchor="middle">'+
         label.text.map((line,i)=>'<tspan x="'+g.labelX+'" dy="'+(i?33:0)+'">'+esc(line)+'</tspan>').join('')+'</text>';
     }
-    if(marked&&mode!=='moderator'){
+    if(marked&&!mode){
       const point=r.waypoint||g.mid;
-      html+='<circle class="mb-route-handle" data-mb-relation="'+r.id+'" data-mb-drag="route" cx="'+point.x+'" cy="'+point.y+'" r="9"><title>Drag to reroute the arrow. Double-click to straighten it.</title></circle>';
+      routeHandle='<circle class="mb-route-handle" data-mb-relation="'+r.id+'" data-mb-drag="route" cx="'+point.x+'" cy="'+point.y+'" r="9"><title>Drag to reroute the arrow. Double-click to straighten it.</title></circle>';
     }
   }
-  decor.innerHTML=html;
+  decor.innerHTML=html+routeHandle;
   const empty=Object.keys(nodes()).length===0;
   root.querySelector('.mb-placeholder').hidden=!empty;tools('export').disabled=empty;
 }
@@ -378,24 +397,21 @@ async function exportPNG(){
     document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);setStatus('PNG exported.');
   }catch(error){setStatus('PNG export failed. Your model is saved; please try again.')}
 }
-function chooseTool(next){
-  const prior=mode;
-  const possible=selected?.kind==='node'?nodeData(selected.id):null;
+function chooseArrowTool(){
+  const active=mode==='arrow';
   clearMode();
-  if(prior===next){setStatus('Drawing mode cancelled.');return}
-  mode=next;
-  tools(next==='arrow'?'hypothesis':'moderator').setAttribute('aria-pressed','true');
-  if(next==='moderator'&&isConnectable(possible))pendingModerator=String(possible.id);
-  setStatus(next==='arrow'?'Select the source construct, then the target construct.':
-    pendingModerator?'Select an existing arrow to moderate.':'Select a construct to act as moderator, then select an existing arrow.');
+  if(active){setStatus('Drawing mode cancelled.');return}
+  mode='arrow';
+  arrowButton.setAttribute('aria-pressed','true');
+  setStatus('Select the source construct, control or moderator.');
 }
 root.addEventListener('click',event=>{
   const button=event.target.closest('button');
   if(button){
     if(button.dataset.mbAdd){clearMode();openEditor({kind:'new',type:button.dataset.mbAdd});return}
     if(button.hasAttribute('data-mb-text')){clearMode();openEditor({kind:'new',type:'text'});return}
-    if(button===arrowButton){chooseTool('arrow');return}
-    if(button===moderatorButton){chooseTool('moderator');return}
+    if(button===arrowButton){chooseArrowTool();return}
+    if(button===tools('moderator')){clearMode();openEditor({kind:'new',type:'moderator'});return}
     if(button===tools('edit')){if(selected)openEditor(selected);return}
     if(button===tools('delete')){deleteSelected();return}
     if(button===tools('undo')){travel(-1);return}
