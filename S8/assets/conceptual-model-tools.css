@@ -1,0 +1,19 @@
+﻿/* Controls and overlays shared by the assignment and presentation editors. */
+#conceptual-model-builder .mb-toolbar{align-items:center}
+#conceptual-model-builder .mb-tool-group{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+#conceptual-model-builder .mb-tool-group + .mb-tool-group{padding-left:7px;border-left:1px solid #d9e0e4}
+#conceptual-model-builder .mb-tool-group button{white-space:nowrap}
+#conceptual-model-builder .mb-toolbar button[aria-pressed="true"]{background:#FFF4E5;border-color:#F5A623}
+#conceptual-model-builder .mb-canvas-wrap{touch-action:none;cursor:grab}
+#conceptual-model-builder .mb-canvas-wrap:active{cursor:grabbing}
+#conceptual-model-builder .mb-world{position:absolute;transform-origin:0 0}
+#conceptual-model-builder .drawflow .drawflow-node .mb-node-label{font:400 26px/33px Arial,sans-serif;white-space:pre-wrap}
+#conceptual-model-builder .drawflow .drawflow-node.mb-type-text{min-height:0;padding:4px 8px;border:0;background:transparent;box-shadow:none}
+#conceptual-model-builder .drawflow .drawflow-node.mb-type-text .mb-node-label{text-align:left}
+#conceptual-model-builder .drawflow .drawflow-node.mb-type-text:is(.selected,.mb-selected){outline:1px dashed #7898AF;outline-offset:2px}
+#conceptual-model-builder .mb-resize-handle{position:absolute;right:0;bottom:0;width:17px;height:17px;cursor:nwse-resize;border-right:2px solid #7898AF;border-bottom:2px solid #7898AF;border-radius:0 0 7px 0;opacity:0;touch-action:none}
+#conceptual-model-builder .drawflow-node:is(:hover,.selected,.mb-selected) .mb-resize-handle{opacity:1}
+#conceptual-model-builder .mb-route-handle{fill:white;stroke:#d17d00;stroke-width:2;pointer-events:all;cursor:move;touch-action:none}
+#conceptual-model-builder .mb-relation-label{cursor:move;touch-action:none;font-family:Arial,sans-serif;fill:#b56c00}
+#conceptual-model-builder .drawflow .connection .main-path.mb-selected-path{stroke-width:5px}
+#conceptual-model-builder .mb-modal textarea{min-height:92px}
