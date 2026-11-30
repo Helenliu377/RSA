@@ -360,11 +360,33 @@ body,button,select{font-family:var(--font-presentation)}
 .threat-slide .threat-card{position:relative;grid-row:1 / -1;display:grid;grid-template-rows:subgrid;justify-items:start;align-items:start;min-width:0;padding:22px 25px;color:inherit;text-align:left;background:#fff;border:2px solid #d9e0e4;border-radius:13px}
 .threat-slide .threat-card-heading{position:absolute;top:50%;left:50%;display:grid;gap:14px;width:max-content;transform:translate(-50%,-50%)}
 .threat-slide .threat-card-heading svg{position:relative;left:50%;transform:translateX(-50%) scale(1.18)}
-.threat-slide .threat-card[aria-expanded=true] .threat-card-heading{top:22px;left:25px;transform:none;transition:top .35s ease,left .35s ease,transform .35s ease}
+.threat-slide .threat-card[aria-expanded=true] .threat-card-heading{top:13.5px;left:25px;transform:none;transition:top .35s ease,left .35s ease,transform .35s ease}
 .threat-slide .threat-card[aria-expanded=true] .threat-card-heading svg{left:0;transform:none;transition:left .35s ease,transform .35s ease}
 .threat-slide .threat-name{font-size:34px;line-height:1.25;font-weight:700}
 .threat-slide :is(.threat-example,.threat-question){font-size:29px;line-height:1.4}
-.threat-slide .threat-example{grid-row:3}
+.threat-slide .threat-example{grid-row:3;position:relative;top:10px}
+#survey-threats .bias-card-trigger{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:inherit;background:transparent;cursor:pointer}
+#survey-threats .bias-card-trigger:focus-visible{outline-offset:-6px}
+#survey-threats .bias-heading-name{position:relative}
+#survey-threats .bias-help{position:absolute;top:50%;left:calc(100% + 10px);translate:0 -50%;display:grid;place-items:center;width:28px;height:28px;padding:0;border:2px solid currentColor;border-radius:50%;background:white;color:#F59E0B;font-size:19px;font-weight:700;line-height:1;cursor:pointer;visibility:hidden;transition:background-color 150ms}
+#survey-threats .threat-card[aria-expanded=true] .bias-help{visibility:visible}
+#survey-threats .bias-help:hover{background:#fff3d6}
+#survey-threats .bias-overlay{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:rgb(32 45 54 / 32%);opacity:0;visibility:hidden;transition:opacity 250ms,visibility 0s linear 250ms}
+#survey-threats .bias-overlay.is-open{opacity:1;visibility:visible;transition-delay:0s}
+#survey-threats .bias-dialog{position:relative;display:grid;grid-template-rows:auto 1fr auto;gap:28px;width:88%;height:88%;padding:44px 72px 38px;border-radius:18px;background:#fff;color:#334f68;text-align:center;box-shadow:0 16px 42px rgb(32 45 54 / 20%)}
+#survey-threats .bias-dialog h2{font-size:54px;line-height:1.15;letter-spacing:normal}
+#survey-threats .bias-close{position:absolute;top:18px;right:22px;width:46px;height:46px;padding:0;border:0;border-radius:50%;background:transparent;color:inherit;font-size:38px;line-height:1;cursor:pointer}
+#survey-threats .bias-close:hover{background:#edf2f5}
+#survey-threats .bias-examples{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:310px auto auto auto;align-content:center;gap:20px 88px}
+#survey-threats .bias-example{display:grid;grid-row:1 / -1;grid-template-rows:subgrid;justify-items:center;align-items:start}
+#survey-threats .bias-example svg{width:370px;height:310px}
+#survey-threats .bias-example h3,#survey-threats .bias-conclusion strong{font-size:40px;line-height:1.2}
+#survey-threats .bias-example p,#survey-threats .bias-conclusion p{max-width:650px;font-size:32px;line-height:1.35}
+#survey-threats .bias-example .bias-question{color:#F59E0B}
+#survey-threats .bias-conclusion{display:grid;justify-items:center;gap:8px;border-top:2px solid #d9e0e4;padding-top:23px}
+#survey-threats .bias-conclusion p{max-width:none}
+@media (prefers-reduced-motion:reduce){#survey-threats :is(.bias-overlay,.bias-help){transition:none}}
+#survey-threats .threat-card:last-child .threat-example{margin-inline-end:-25px}
 .threat-slide .threat-divider{grid-row:4;width:100%;height:2px;background:#d9e0e4}
 .threat-slide .threat-question{grid-row:5;color:var(--orange)}
 .threat-slide .threat-reveal{visibility:hidden;opacity:0}
@@ -390,6 +412,8 @@ body,button,select{font-family:var(--font-presentation)}
 
 /* === ACADEMIC HYPOTHESIS === */
 #advertising-hypothesis .hypothesis-layout{position:absolute;inset:210px 90px 80px;display:grid;align-content:center;row-gap:46px;color:#334f68}
+#advertising-hypothesis .hypothesis-layout > div + div{position:relative}
+#advertising-hypothesis .hypothesis-layout > div + div::before{content:"";position:absolute;inset:-23px 0 auto;height:1px;background:#EAEAEA;pointer-events:none}
 .academic-label{margin:0;font-size:25px;line-height:1.2;font-weight:700;color:var(--orange)}
 #advertising-hypothesis .hypothesis-text{margin-top:9px;font-size:41px;line-height:1.3}
 #advertising-hypothesis .relationship-diagram{display:grid;grid-template-columns:600px 140px 600px;grid-template-rows:auto 132px;row-gap:7px;align-items:center;width:1340px;margin:15px auto 0;text-align:center}
@@ -411,12 +435,31 @@ body,button,select{font-family:var(--font-presentation)}
 #academic-methods .advertisement-groups figcaption{margin-top:5px;font-size:25px;line-height:1.15}
 #academic-methods .advertisement-groups small{display:block;font-size:22px}
 #academic-methods .method-conclusion{font-weight:700}
+#academic-methods .method-panel{position:relative}
+#academic-methods .method-panel > :nth-child(3){grid-row:2}
+#academic-methods .method-panel > :nth-child(4){grid-row:3}
+#academic-methods .method-panel > :nth-child(5){grid-row:4}
+#academic-methods .method-panel > :nth-child(6){grid-row:5}
+#academic-methods .method-reveal-trigger{position:absolute;inset:0;z-index:1;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:inherit;background:transparent;cursor:pointer;transition:background-color 350ms}
+#academic-methods .method-reveal-trigger:hover{background:rgb(51 79 104 / 4%)}
+#academic-methods .method-reveal-trigger:focus-visible{outline-offset:-6px}
+#academic-methods .method-heading:focus{outline:none}
+#academic-methods .method-panel:not(.is-revealed) .method-heading{position:absolute;inset:0;display:grid;grid-template-columns:auto auto;align-content:center;justify-content:center;gap:14px;background:transparent}
+#academic-methods .method-panel:not(.is-revealed) .method-heading svg{grid-column:1 / -1;justify-self:center}
+#academic-methods .method-panel > :not(.method-heading,.method-reveal-trigger),
+#academic-methods .method-summary{visibility:hidden;opacity:0}
+#academic-methods .method-panel.is-revealed > :not(.method-heading,.method-reveal-trigger),
+#academic-methods .method-summary.is-visible{visibility:visible;opacity:1;transition:opacity 350ms}
+@media (prefers-reduced-motion:reduce){
+  #academic-methods .method-reveal-trigger,
+  #academic-methods .method-panel.is-revealed > :not(.method-heading,.method-reveal-trigger),
+  #academic-methods .method-summary.is-visible{transition:none}
+}
 
 /* === ACADEMIC RESULTS === */
-#academic-results .method-comparison{gap:14px}
-#academic-results .method-grid{grid-template-rows:76px auto minmax(0,1fr) auto;row-gap:13px}
+#academic-results .method-comparison{gap:10px}
+#academic-results .method-grid{min-height:0;grid-template-rows:72px auto minmax(0,1fr) 42px 1px 147px;row-gap:8px}
 #academic-results .chart-heading{text-align:center;margin-block:0;font-size:32px;line-height:1.15}
-#academic-results .chart-heading .academic-label{display:block;margin-bottom:4px;font-size:21px}
 #academic-results .method-chart{display:block;width:calc(100% - 52px);height:100%;min-height:0;overflow:visible}
 #academic-results .method-chart text{fill:currentColor;font-size:23px}
 #academic-results .method-chart .axis-label{font-size:25px}
@@ -424,7 +467,16 @@ body,button,select{font-family:var(--font-presentation)}
 #academic-results .chart-gridline{stroke:#e1e6ea;stroke-width:1}
 #academic-results .chart-axis{stroke:currentColor;stroke-width:1.6;fill:none}
 #academic-results .chart-note,#sample-size .sample-note,#survey-experiment-summary .sample-note{color:#596b77;font-size:21px;line-height:1.25;text-align:center;font-style:italic}
-#academic-results .method-conclusion{font-size:28px;line-height:1.25}
+#academic-results .method-conclusion{grid-row:6;font-size:28px;line-height:1.25}
+#academic-results .results-divider{grid-row:5;background:#d9e0e4}
+#academic-results .means-controls{grid-row:4;display:flex;align-items:center;justify-content:center;gap:15px;white-space:nowrap;font-size:21px}
+#academic-results .means-controls label{display:flex;align-items:center;gap:7px}
+#academic-results .means-controls input{width:78px;height:38px;padding:3px 6px;border:1px solid #d9e0e4;border-radius:5px;background:#fff;color:inherit;font:inherit}
+#academic-results .means-controls button{height:38px;border:0;border-radius:5px;color:inherit;cursor:pointer}
+#academic-results .means-update{padding:0 14px;background:#F59E0B;font-size:21px;font-weight:700}
+#academic-results .means-reset{display:grid;place-items:center;width:38px;background:#edf2f5}
+#academic-results .means-reset svg{width:21px;height:21px}
+#academic-results .means-question{display:block;margin-top:4px;font-size:25px}
 #academic-results [data-chart-reveal]{opacity:0}
 
 /* === ACADEMIC DESIGN THREATS === */
@@ -494,10 +546,10 @@ body,button,select{font-family:var(--font-presentation)}
 #experiment-anatomy .flow-note{margin-top:13px;color:var(--orange);font-size:28px;line-height:1.2;font-weight:600;text-align:center}
 
 /* === FACTORIAL DESIGN === */
-#factorial-design .method-comparison{gap:16px;justify-content:space-between}
+#factorial-design .method-comparison{gap:10px;justify-content:space-between}
 #factorial-design .factor-intro{text-align:center;font-size:32px;line-height:1.2}
 #factorial-design .factor-equation{display:block;margin-bottom:6px;color:var(--orange);font-size:52px;line-height:1.1}
-#factorial-design .factor-matrix{display:grid;grid-template-columns:330px repeat(2,minmax(0,1fr));grid-template-rows:auto repeat(2,122px);gap:14px 20px;width:1440px;margin-inline:auto;align-items:center;font-size:30px;line-height:1.2}
+#factorial-design .factor-matrix{position:relative;isolation:isolate;display:grid;grid-template-columns:330px repeat(2,minmax(0,1fr));grid-template-rows:auto repeat(2,122px);gap:14px 20px;width:1440px;margin-inline:auto;align-items:center;font-size:30px;line-height:1.2}
 #factorial-design .factor-column{text-align:center}
 #factorial-design .factor-cell{position:relative;display:grid;place-items:center;height:100%;border-radius:13px;background:#fafbfc}
 #factorial-design .factor-trigger{display:grid;place-items:center;width:74px;height:74px;border:0;border-radius:50%;background:#334f68;color:#fff;font-size:36px;font-weight:700}
@@ -513,7 +565,41 @@ body,button,select{font-family:var(--font-presentation)}
 #factorial-design .factor-instruction{text-align:center;color:#596b77;font-size:22px;line-height:1.25}
 #factorial-design .factor-effects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:48px}
 #factorial-design .factor-effect{padding:22px 26px;border:2px solid #d9e0e4;border-radius:13px;background:#fff;font-size:30px;line-height:1.25}
-#factorial-design .factor-effect h3{margin-bottom:8px;font-size:34px;line-height:1.2}
+#factorial-design .factor-effect{color:inherit;text-align:left;cursor:pointer;transition:background-color 350ms,border-color 350ms}
+#factorial-design .factor-effect strong{display:block;margin-bottom:8px;font-size:34px;line-height:1.2}
+#factorial-design .factor-effect:hover{border-color:#F59E0B}
+#factorial-design .factor-effect[aria-pressed=true]{border-color:#F59E0B;background:#fff3dc}
+#factorial-design .factor-cell,#factorial-design .factor-trigger{transition:background-color 350ms}
+#factorial-design[data-effect] .factor-cell{background:transparent;transition-delay:110ms}
+#factorial-design[data-effect=main] .factor-trigger[data-row=ai],
+#factorial-design[data-effect=interaction] .factor-trigger[data-column=without]{background:#F59E0B}
+#factorial-design[data-effect] .factor-trigger:is(:hover,:focus-visible,[aria-pressed=true]){background:var(--orange)}
+#factorial-design .factor-tooltip{z-index:3}
+#factorial-design :is(.factor-group,.factor-bracket,.factor-arrow,.factor-effect-label){position:absolute;pointer-events:none;opacity:0;transition:opacity 350ms,transform 350ms}
+#factorial-design .factor-group{inset:0;z-index:-1;border:2px solid #334f68;border-radius:13px;background:#edf2f5;transform:scale(.94)}
+#factorial-design .factor-group.is-orange{border-color:#F59E0B;background:#fff3dc}
+#factorial-design .factor-top{grid-area:2 / 2 / 3 / 4}
+#factorial-design .factor-bottom{grid-area:3 / 2 / 4 / 4}
+#factorial-design .factor-left{grid-area:2 / 2 / 4 / 3}
+#factorial-design .factor-right{grid-area:2 / 3 / 4 / 4}
+#factorial-design .factor-bracket{top:66px;bottom:14px;left:calc(100% + 15px);display:grid;align-items:center;border-left:2px solid #334f68;color:#334f68;font-size:22px;padding-left:12px}
+#factorial-design .factor-bracket::before,#factorial-design .factor-bracket::after{content:"";position:absolute;left:-12px;width:12px;border-top:2px solid currentColor}
+#factorial-design .factor-bracket::before{top:0}
+#factorial-design .factor-bracket::after{bottom:0}
+#factorial-design .factor-arrow{top:50%;left:50%;width:24px;height:54px;translate:-50% -50%;transform:translateY(-9px);color:#334f68}
+#factorial-design .factor-arrow.factor-right,#factorial-design .factor-effect-label.factor-right{color:#F59E0B}
+#factorial-design .factor-effect-label{top:100%;left:50%;width:max-content;margin-top:3px;translate:-50% 0;color:#334f68;font-size:20px}
+#factorial-design[data-effect=main] .for-main,#factorial-design[data-effect=interaction] .for-interaction{opacity:1;transform:none;transition-delay:110ms}
+#factorial-design[data-effect=main] .factor-bracket,#factorial-design[data-effect=interaction] :is(.factor-arrow,.factor-effect-label){transition-delay:285ms}
+#factorial-design .factor-readout{position:relative;display:grid;place-items:center;min-height:126px;text-align:center}
+#factorial-design .factor-readout > *{grid-area:1 / 1}
+#factorial-design .factor-readout :is(.factor-instruction,.factor-formula){transition:opacity 350ms,visibility 350ms}
+#factorial-design[data-effect] .factor-instruction,#factorial-design .factor-formula{opacity:0;visibility:hidden}
+#factorial-design[data-effect=main] .factor-formula.for-main,#factorial-design[data-effect=interaction] .factor-formula.for-interaction{transition-delay:460ms;visibility:visible}
+#factorial-design .factor-formula{padding-top:20px}
+#factorial-design .factor-formula math{font-size:32px}
+#factorial-design .factor-formula strong{display:block;margin-top:4px;color:#F59E0B;font-size:27px}
+@media(prefers-reduced-motion:reduce){#factorial-design :is(.factor-cell,.factor-trigger,.factor-effect,.factor-group,.factor-bracket,.factor-arrow,.factor-effect-label,.factor-instruction,.factor-formula){transition:none!important}}
 
 /* === MEASURING A CONSTRUCT === */
 #measure-construct .method-comparison{display:grid;grid-template-rows:minmax(0,1fr) auto 38px auto;gap:0}
@@ -575,7 +661,11 @@ body,button,select{font-family:var(--font-presentation)}
 #response-scoring .response-score-max{font-size:29px}
 #response-scoring .method-summary{grid-row:6}
 
-#scoring-methods .method-comparison{justify-content:space-between;gap:14px}
+#scoring-methods .method-comparison{justify-content:space-between;gap:14px;container-type:size}
+#scoring-methods:not(.is-revealed) .scoring-intro{transform:translateY(calc(50cqh - 50%));cursor:pointer}
+#scoring-methods .scoring-reveal{opacity:0;visibility:hidden}
+#scoring-methods.is-revealed .scoring-intro{transition:transform 400ms ease}
+#scoring-methods.is-revealed .scoring-reveal{opacity:1;visibility:visible;transition:opacity 400ms ease}
 #scoring-methods .scoring-conditions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:12px}
 #scoring-methods .scoring-condition{display:grid;justify-items:center;align-content:start;gap:8px;padding:15px 22px 17px;border:1.5px solid #d9e0e4;border-radius:13px;background:#fafbfc;text-align:center;font-size:26px;line-height:1.2;transition:background-color .18s,border-color .18s}
 #scoring-methods .scoring-condition svg{width:47px;height:47px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
@@ -591,7 +681,7 @@ body,button,select{font-family:var(--font-presentation)}
 #scoring-methods .scoring-table tbody tr:first-child{height:64px}
 #scoring-methods .scoring-table tbody tr:hover{background:var(--orange-light)}
 @media (prefers-reduced-motion:reduce){
-  #scoring-methods :is(.scoring-condition,.scoring-condition svg,.scoring-condition h3,.scoring-table tbody tr,.scoring-table tbody th){transition:none}
+  #scoring-methods :is(.scoring-condition,.scoring-condition svg,.scoring-condition h3,.scoring-table tbody tr,.scoring-table tbody th),#scoring-methods.is-revealed :is(.scoring-intro,.scoring-reveal){transition:none}
 }
 
 #weighted-scoring .method-comparison{justify-content:space-between;gap:10px}
@@ -628,7 +718,7 @@ body,button,select{font-family:var(--font-presentation)}
 #reliable-example .reliable-question,#reliable-example .reliable-conclusion{text-align:center;font-size:42px;line-height:1.2;font-weight:700}
 #reliable-example .reliable-conclusion{color:var(--orange)}
 
-#measurement-reliability .method-comparison{justify-content:center;gap:12px}
+#measurement-reliability .method-comparison{justify-content:center;gap:16px}
 #measurement-reliability .method-grid{flex:none;grid-template-rows:76px auto auto;row-gap:12px}
 #measurement-reliability .method-panel{padding-bottom:18px}
 #measurement-reliability .method-heading{font-size:36px}
@@ -654,7 +744,6 @@ body,button,select{font-family:var(--font-presentation)}
 #measurement-reliability .pattern-conclusion{text-align:center;font-size:33px;line-height:1.2;font-weight:400}
 #measurement-reliability .paired-reveal{visibility:hidden;opacity:0}
 #measurement-reliability:has(.pattern-conclusion.shown) .paired-reveal{visibility:visible;opacity:1}
-#measurement-reliability .reliability-question{text-align:center;font-size:37px;line-height:1.2;font-weight:700}
 
 #assess-reliability .method-comparison{justify-content:space-between;gap:13px}
 #assess-reliability .alpha-intro{text-align:center;font-size:32px;line-height:1.2}
@@ -1093,8 +1182,12 @@ body,button,select{font-family:var(--font-presentation)}
   .mean-people .is-selected{animation:none}
 }
 /* === SESSION 7 REFERENCES === */
-#session-seven-references .content{top:225px;bottom:104px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:center;align-items:start;gap:65px}
-#session-seven-references .reference-list{display:grid;gap:24px;margin:0;padding:0;list-style:none;font-size:30px;line-height:1.4}
+#session-seven-references .content{top:225px;bottom:104px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:center;align-items:start;gap:18px 65px}
+#session-seven-references .reference-list{display:grid;gap:14px;margin:0;padding:0;list-style:none;font-size:30px;line-height:1.32}
+#session-seven-references .advertising-stimuli{grid-column:1 / -1;border-top:1px solid #EAEAEA;padding-top:16px}
+#session-seven-references .stimulus-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:65px;margin:8px 0 0;padding:0;list-style:none;font-size:27px;line-height:1.4}
+#session-seven-references .advertising-stimuli h3{text-transform:uppercase}
+#session-seven-references .stimulus-list a{color:inherit;text-decoration:underline}
 #session-seven-references .reference-list li{padding-left:32px;text-indent:-32px}
 #session-seven-references .reference-list em{font-family:'Segoe UI',Arial,sans-serif;font-style:italic}
 </style>
@@ -1145,7 +1238,7 @@ body,button,select{font-family:var(--font-presentation)}
   <header><span>Research Skills, Method &amp; AI &middot; Session 7</span><span>SESSION 07 &middot; OPENING CHALLENGE</span></header>
   <div class="content">
     <h2>Your best friend has a crush on someone! &#10084;&#65039;</h2>
-    <p>But they don't know how to attract their attention.</p>
+    <p>But they don't know what to wear to attract their crush's attention.</p>
     <p class="challenge-question">How would you investigate?</p>
   </div>
   <footer><span>KEDGE Business School &middot; L. Liu &amp; Richard Huaman-Ramirez</span><span>04 / 5</span></footer>
@@ -1157,14 +1250,14 @@ body,button,select{font-family:var(--font-presentation)}
     <div class="method-grid">
       <section class="method-panel" aria-labelledby="research-approaches-survey-heading">
         <h3 id="research-approaches-survey-heading" class="method-heading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3M9 2h6v5H9zM8 12h8m-8 4h8"/></svg> <strong>Survey</strong> <span>(Ask)</span></h3>
-        <p>Ask the crush what kind of person they like.</p>
+        <p>Ask the crush what kind of outfit they find attractive.</p>
         <p><strong>Q1:</strong> How attractive is someone in a casual outfit?</p>
         <p><strong>Q2:</strong> How attractive is someone in an elegant outfit?</p>
         <p id="survey-takeaway" class="method-conclusion">Measure stated preferences.</p>
       </section>
       <section class="method-panel" aria-labelledby="research-approaches-experiment-heading">
         <h3 id="research-approaches-experiment-heading" class="method-heading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h6m-5 0v7l-6 10a2 2 0 0 0 2 3h12a2 2 0 0 0 2-3L14 9V2M8 15h8"/></svg> <strong>Experiment</strong> <span>(Try &amp; Observe)</span></h3>
-        <p>Ask two friends to walk past the crush.</p>
+        <p>Ask two friends wearing different outfits to walk past the crush.</p>
         <p><strong>Friend A:</strong> Casual outfit</p>
         <p><strong>Friend B:</strong> Elegant outfit</p>
         <p>Observe how the crush reacts to each person.</p>
@@ -1237,15 +1330,16 @@ body,button,select{font-family:var(--font-presentation)}
         <span class="threat-divider threat-reveal" aria-hidden="true"></span>
         <span class="threat-question threat-reveal">Which one influences the other?</span>
       </button>
-      <button type="button" class="threat-card" aria-expanded="false">
+      <div class="threat-card" aria-expanded="false">
+        <button type="button" class="bias-card-trigger" aria-expanded="false" aria-labelledby="bias-card-title"></button>
         <span class="threat-card-heading">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2M8 2h8v5H8zM8 14l3 3 5-6"/></svg>
-          <span class="threat-name">Common Method Bias</span>
+          <span class="threat-name bias-heading-name"><span id="bias-card-title">Common Method Bias</span><button type="button" class="bias-help" aria-label="Understanding Common Method Bias" aria-haspopup="dialog" aria-controls="bias-overlay">?</button></span>
         </span>
-        <span class="threat-example threat-reveal">The crush's overall impression of someone influences both their outfit rating and attraction rating.</span>
+        <span class="threat-example threat-reveal">The crush tends to give high ratings to everything in the same questionnaire, including outfit style and attractiveness.</span>
         <span class="threat-divider threat-reveal" aria-hidden="true"></span>
         <span class="threat-question threat-reveal">Is the relationship influenced by how we measure it?</span>
-      </button>
+      </div>
     </div>
     <div class="threat-summary threat-reveal">
       <h3>Key Takeaway</h3>
@@ -1253,6 +1347,43 @@ body,button,select{font-family:var(--font-presentation)}
     </div>
   </div>
   <footer><span>KEDGE Business School &middot; L. Liu &amp; Richard Huaman-Ramirez</span><span>07 / 8</span></footer>
+  <div class="bias-overlay" id="bias-overlay" inert>
+    <div class="bias-dialog" role="dialog" aria-modal="true" aria-labelledby="bias-dialog-title">
+      <button type="button" class="bias-close" aria-label="Close explanation">&times;</button>
+      <h2 id="bias-dialog-title">Understanding Common Method Bias</h2>
+      <div class="bias-examples">
+        <div class="bias-example">
+          <svg viewBox="0 0 360 300" aria-hidden="true">
+            <rect x="49" y="20" width="262" height="260" rx="28" fill="#e5edf3" stroke="#334f68" stroke-width="3"/>
+            <rect x="82" y="54" width="196" height="85" rx="13" fill="#233b53"/>
+            <text x="180" y="110" text-anchor="middle" fill="#fff" font-size="48" font-weight="700">+5 kg</text>
+            <path d="M112 175h136m-136 25h136m-136 25h136" stroke="#bbc8d2" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+          <h3>Faulty Weighing Scale</h3>
+          <p>Imagine your scale overestimates both the weight of your food and your body weight.</p>
+          <p class="bias-question">Are both values high because of reality or because of the scale?</p>
+        </div>
+        <div class="bias-example">
+          <svg viewBox="0 0 360 300" aria-hidden="true">
+            <path d="M48 94h59l15-23a12 12 0 0 1 10-5h72a12 12 0 0 1 10 5l15 23h67a19 19 0 0 1 19 19v115a19 19 0 0 1-19 19H48a19 19 0 0 1-19-19V113a19 19 0 0 1 19-19Z" fill="#e5edf3" stroke="#334f68" stroke-width="3"/>
+            <circle cx="175" cy="166" r="62" fill="#233b53"/>
+            <circle cx="175" cy="166" r="44" fill="#b7d4e8" stroke="#fff" stroke-width="2"/>
+            <circle cx="175" cy="166" r="27" fill="#769bb7"/>
+            <circle cx="164" cy="154" r="8" fill="#e5edf3"/>
+            <rect x="53" y="116" width="33" height="15" rx="5" fill="#b7d4e8" stroke="#334f68" stroke-width="2"/>
+            <path d="m276 22 7 20 20 7-20 7-7 20-7-20-20-7 20-7zm49 24 5 13 13 5-13 5-5 13-5-13-13-5 13-5z" fill="#F59E0B"/>
+          </svg>
+          <h3>Beauty Filter</h3>
+          <p>A beauty filter makes your skin look smoother and your face look more attractive.</p>
+          <p class="bias-question">Is it your real appearance or the filter?</p>
+        </div>
+      </div>
+      <div class="bias-conclusion">
+        <strong>Same method. Shared bias.</strong>
+        <p>The way we measure both variables may distort their relationship.</p>
+      </div>
+    </div>
+  </div>
 </section>
 <section class="slide threat-slide" id="experiment-threats">
   <header><span>Research Skills, Method &amp; AI &middot; Session 7</span><span>PART 1 &middot; RESEARCH DESIGN</span></header>
@@ -1359,7 +1490,8 @@ body,button,select{font-family:var(--font-presentation)}
   <div class="method-comparison">
     <div class="method-grid">
       <section class="method-panel" aria-labelledby="academic-survey-heading">
-        <h3 id="academic-survey-heading" class="method-heading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3M9 2h6v5H9zM8 12h8m-8 4h8"/></svg> <strong>Survey</strong> <span>(Ask)</span></h3>
+        <button type="button" class="method-reveal-trigger" aria-label="Reveal survey example"></button>
+        <h3 id="academic-survey-heading" class="method-heading" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3M9 2h6v5H9zM8 12h8m-8 4h8"/></svg> <strong>Survey</strong> <span>(Ask)</span></h3>
         <p>Recruit consumers and distribute a questionnaire.</p>
         <div>
           <h4 class="academic-label">Measure X</h4>
@@ -1372,7 +1504,8 @@ body,button,select{font-family:var(--font-presentation)}
         <p class="method-conclusion">Examine the relationship between X and Y.</p>
       </section>
       <section class="method-panel" aria-labelledby="academic-experiment-heading">
-        <h3 id="academic-experiment-heading" class="method-heading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h6m-5 0v7l-6 10a2 2 0 0 0 2 3h12a2 2 0 0 0 2-3L14 9V2M8 15h8"/></svg> <strong>Experiment</strong> <span>(Try &amp; Observe)</span></h3>
+        <button type="button" class="method-reveal-trigger" aria-label="Reveal experiment example"></button>
+        <h3 id="academic-experiment-heading" class="method-heading" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h6m-5 0v7l-6 10a2 2 0 0 0 2 3h12a2 2 0 0 0 2-3L14 9V2M8 15h8"/></svg> <strong>Experiment</strong> <span>(Try &amp; Observe)</span></h3>
         <p>Recruit consumers and randomly assign them to two groups.</p>
         <div>
           <h4 class="academic-label">Manipulate X</h4>
@@ -1405,19 +1538,29 @@ body,button,select{font-family:var(--font-presentation)}
     <div class="method-grid">
       <section class="method-panel" aria-labelledby="academic-results-survey-heading">
         <h3 id="academic-results-survey-heading" class="method-heading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-3M9 2h6v5H9zM8 12h8m-8 4h8"/></svg> <strong>Survey</strong> <span>(Ask)</span></h3>
-        <h4 class="chart-heading"><span class="academic-label">TYPICAL ANALYSIS</span>Regression</h4>
+        <h4 class="chart-heading">Regression</h4>
         <svg class="method-chart" id="academic-regression-chart" viewBox="0 0 800 365" role="img" aria-labelledby="academic-regression-title">
           <title id="academic-regression-title">Scatter plot of perceived exposure to AI ads and brand authenticity, with a downward-sloping fitted line</title>
         </svg>
+        <div class="results-divider" aria-hidden="true"></div>
         <p class="method-conclusion" data-chart-reveal>Higher perceived exposure to AI-generated ads is <strong>associated with</strong> lower perceived brand authenticity.</p>
       </section>
       <section class="method-panel" aria-labelledby="academic-results-experiment-heading">
         <h3 id="academic-results-experiment-heading" class="method-heading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h6m-5 0v7l-6 10a2 2 0 0 0 2 3h12a2 2 0 0 0 2-3L14 9V2M8 15h8"/></svg> <strong>Experiment</strong> <span>(Try &amp; Observe)</span></h3>
-        <h4 class="chart-heading"><span class="academic-label">TYPICAL ANALYSIS</span>t-test / ANOVA</h4>
+        <h4 class="chart-heading">t-test / ANOVA</h4>
         <svg class="method-chart" id="academic-means-chart" viewBox="0 0 800 365" role="img" aria-labelledby="academic-means-title">
           <title id="academic-means-title">Mean perceived brand authenticity is 5.8 for the traditional ad and 3.9 for the AI-generated ad</title>
         </svg>
-        <p class="method-conclusion" data-chart-reveal>The AI-generated ad group reports lower brand authenticity. AI generation <strong>may explain</strong> this difference.</p>
+        <form class="means-controls" aria-label="Experiment group means">
+          <label>Group A mean <input type="number" min="1" max="7" step="any" value="5.8" required></label>
+          <label>Group B mean <input type="number" min="1" max="7" step="any" value="3.9" required></label>
+          <button type="submit" class="means-update">Update</button>
+          <button type="reset" class="means-reset" aria-label="Reset to illustrative means" title="Reset to illustrative means">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1.5 7M4 4v6h6"/></svg>
+          </button>
+        </form>
+        <div class="results-divider" aria-hidden="true"></div>
+        <p class="method-conclusion" data-chart-reveal aria-live="polite"><span class="means-interpretation">The AI-generated ad group reports lower perceived brand authenticity.</span><strong class="means-question">Is this difference statistically significant?</strong></p>
       </section>
     </div>
     <p class="chart-note">Illustrative data &mdash; not actual research findings.</p>
@@ -1603,11 +1746,38 @@ body,button,select{font-family:var(--font-presentation)}
         <button type="button" class="factor-trigger" data-row="ai" data-column="without" aria-describedby="factor-condition-4" aria-pressed="false">4</button>
         <div class="factor-tooltip" id="factor-condition-4" role="tooltip">AI-generated ad<strong>+</strong>Without brand heritage</div>
       </div>
+      <span class="factor-group factor-top for-main" aria-hidden="true"></span>
+      <span class="factor-group factor-bottom for-main is-orange" aria-hidden="true"></span>
+      <span class="factor-group factor-left for-interaction" aria-hidden="true"></span>
+      <span class="factor-group factor-right for-interaction is-orange" aria-hidden="true"></span>
+      <span class="factor-bracket for-main" aria-hidden="true">VS</span>
+      <svg class="factor-arrow factor-left for-interaction" viewBox="0 0 24 54" aria-hidden="true"><path d="M12 3v47m-7-8 7 8 7-8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <svg class="factor-arrow factor-right for-interaction" viewBox="0 0 24 54" aria-hidden="true"><path d="M12 3v47m-7-8 7 8 7-8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <strong class="factor-effect-label factor-left for-interaction" aria-hidden="true">Effect A</strong>
+      <strong class="factor-effect-label factor-right for-interaction" aria-hidden="true">Effect B</strong>
     </div>
-    <p class="factor-instruction">Hover over each number to explore the combination.</p>
+    <div class="factor-readout" aria-live="polite">
+      <p class="factor-instruction">Hover over each number to explore the combination.</p>
+      <div class="factor-formula for-main">
+        <math>
+          <mfrac><mrow><msub><mi>&mu;</mi><mn>1</mn></msub><mo>+</mo><msub><mi>&mu;</mi><mn>2</mn></msub></mrow><mn>2</mn></mfrac>
+          <mspace width="1em"/><mtext>vs.</mtext><mspace width="1em"/>
+          <mfrac><mrow><msub><mi>&mu;</mi><mn>3</mn></msub><mo>+</mo><msub><mi>&mu;</mi><mn>4</mn></msub></mrow><mn>2</mn></mfrac>
+        </math>
+        <strong>Compare averages.</strong>
+      </div>
+      <div class="factor-formula for-interaction">
+        <math>
+          <mo>(</mo><msub><mi>&mu;</mi><mn>3</mn></msub><mo>&minus;</mo><msub><mi>&mu;</mi><mn>1</mn></msub><mo>)</mo>
+          <mspace width="1em"/><mtext>vs.</mtext><mspace width="1em"/>
+          <mo>(</mo><msub><mi>&mu;</mi><mn>4</mn></msub><mo>&minus;</mo><msub><mi>&mu;</mi><mn>2</mn></msub><mo>)</mo>
+        </math>
+        <strong>Compare differences.</strong>
+      </div>
+    </div>
     <div class="factor-effects">
-      <div class="factor-effect"><h3>Main Effect</h3><p>Does AI generation affect brand authenticity on average?</p></div>
-      <div class="factor-effect"><h3>Interaction Effect</h3><p>Does the effect of AI generation depend on whether brand heritage is included?</p></div>
+      <button type="button" class="factor-effect" data-factor-effect="main" aria-pressed="false"><strong>Main Effect</strong><span>Does AI generation affect brand authenticity on average?</span></button>
+      <button type="button" class="factor-effect" data-factor-effect="interaction" aria-pressed="false"><strong>Interaction Effect</strong><span>Does the effect of AI generation depend on whether brand heritage is included?</span></button>
     </div>
   </div>
   <footer><span>KEDGE Business School &middot; L. Liu &amp; Richard Huaman-Ramirez</span><span>17 / 17</span></footer>
@@ -1670,7 +1840,7 @@ body,button,select{font-family:var(--font-presentation)}
   <header><span>Research Skills, Method &amp; AI &middot; Session 7</span><span>PART 2 &middot; MEASUREMENT</span></header>
   <div class="heading"><h2>Can We Simply Calculate the Mean?</h2></div>
   <div class="method-comparison">
-    <div>
+    <div class="scoring-intro">
       <h3 class="academic-label">WHEN IS IT APPROPRIATE?</h3>
       <div class="scoring-conditions">
         <div class="scoring-condition">
@@ -1687,7 +1857,7 @@ body,button,select{font-family:var(--font-presentation)}
         </div>
       </div>
     </div>
-    <div>
+    <div class="scoring-reveal">
       <h3 class="academic-label">OTHER SCORING APPROACHES</h3>
       <table class="scoring-table">
         <thead><tr><th scope="col">Method</th><th scope="col">How it works</th><th scope="col">Example</th></tr></thead>
@@ -1708,7 +1878,7 @@ body,button,select{font-family:var(--font-presentation)}
         </tbody>
       </table>
     </div>
-    <p class="method-summary"><strong>Key Takeaway:</strong> Follow the scoring method of the validated measurement scale.</p>
+    <p class="method-summary scoring-reveal"><strong>Key Takeaway:</strong> Follow the scoring method of the validated measurement scale.</p>
   </div>
   <footer><span>KEDGE Business School &middot; L. Liu &amp; Richard Huaman-Ramirez</span><span>22 / 24</span></footer>
 </section>
@@ -1829,7 +1999,6 @@ body,button,select{font-family:var(--font-presentation)}
       <div class="heatmap-swatches"><span data-value="1">1</span><span data-value="2">2</span><span data-value="3">3</span><span data-value="4">4</span><span data-value="5">5</span><span data-value="6">6</span><span data-value="7">7</span></div>
       <div class="heatmap-anchors"><span>Strongly disagree</span><span>Strongly agree</span></div>
     </div>
-    <p class="reliability-question paired-reveal">Can we confidently combine these items into one score?</p>
     <p class="method-summary paired-reveal"><strong>Key Takeaway:</strong> Internal consistency reflects how consistently items measure the same construct.</p>
   </div>
   <footer><span>KEDGE Business School &middot; L. Liu &amp; Richard Huaman-Ramirez</span><span>26 / 27</span></footer>
@@ -1942,6 +2111,55 @@ body,button,select{font-family:var(--font-presentation)}
     <p class="method-summary"><strong>Key Takeaway:</strong> The way you select participants affects how confidently you can generalize your findings.</p>
   </div>
   <footer><span>KEDGE Business School &middot; L. Liu &amp; Richard Huaman-Ramirez</span><span>31 / 31</span></footer>
+</section>
+<section class="slide" id="sampling-methods" aria-labelledby="sampling-methods-title">
+  <header><span>Research Skills, Method &amp; AI &middot; Session 7</span><span>PART 3 &middot; SAMPLING</span></header>
+  <div class="heading"><h2 id="sampling-methods-title">Which Sampling Method Should You Use?</h2></div>
+  <div class="method-comparison">
+    <table class="scoring-table" aria-labelledby="sampling-methods-title">
+      <colgroup><col><col><col><col></colgroup>
+      <thead>
+        <tr>
+          <th scope="col">Method</th>
+          <th scope="col">Approach</th>
+          <th scope="col">When to use it</th>
+          <th scope="col">Watch out</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Simple random</th>
+          <td>Probability</td>
+          <td>You have a complete list of eligible individuals.</td>
+          <td>Often difficult to implement in a thesis.</td>
+        </tr>
+        <tr>
+          <th scope="row">Stratified random</th>
+          <td>Probability</td>
+          <td>You want to randomly select participants from each subgroup.</td>
+          <td>Requires information about subgroup membership.</td>
+        </tr>
+        <tr>
+          <th scope="row">Quota</th>
+          <td>Non-probability</td>
+          <td>Your sample should match key characteristics, such as age or gender.</td>
+          <td>Selection within quotas is still non-random.</td>
+        </tr>
+        <tr>
+          <th scope="row">Convenience</th>
+          <td>Non-probability</td>
+          <td>You need fast and inexpensive access to participants.</td>
+          <td>May overrepresent your own network.</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="online-panels">
+      <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="1.5"/><path d="M12 17v3m-4 0h8"/></svg>What about online panels?</h3>
+      <p>Platforms such as Prolific provide access to participants. The sampling approach depends on how participants are recruited and selected.</p>
+    </div>
+    <p class="method-summary"><strong>Key Takeaway:</strong> Using a non-probability sample? Say so, and discuss it as a limitation.</p>
+  </div>
+  <footer><span>KEDGE Business School &middot; L. Liu &amp; Richard Huaman-Ramirez</span><span>36 / 38</span></footer>
 </section>
 <section class="slide" id="simple-random-sampling">
   <header><span>Research Skills, Method &amp; AI &middot; Session 7</span><span>PART 3 &middot; SAMPLING</span></header>
@@ -2109,55 +2327,6 @@ body,button,select{font-family:var(--font-presentation)}
   </div>
   <footer><span>KEDGE Business School &middot; L. Liu &amp; Richard Huaman-Ramirez</span><span>35 / 36</span></footer>
 </section>
-<section class="slide" id="sampling-methods" aria-labelledby="sampling-methods-title">
-  <header><span>Research Skills, Method &amp; AI &middot; Session 7</span><span>PART 3 &middot; SAMPLING</span></header>
-  <div class="heading"><h2 id="sampling-methods-title">Which Sampling Method Should You Use?</h2></div>
-  <div class="method-comparison">
-    <table class="scoring-table" aria-labelledby="sampling-methods-title">
-      <colgroup><col><col><col><col></colgroup>
-      <thead>
-        <tr>
-          <th scope="col">Method</th>
-          <th scope="col">Approach</th>
-          <th scope="col">When to use it</th>
-          <th scope="col">Watch out</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <th scope="row">Simple random</th>
-          <td>Probability</td>
-          <td>You have a complete list of eligible individuals.</td>
-          <td>Often difficult to implement in a thesis.</td>
-        </tr>
-        <tr>
-          <th scope="row">Stratified random</th>
-          <td>Probability</td>
-          <td>You want to randomly select participants from each subgroup.</td>
-          <td>Requires information about subgroup membership.</td>
-        </tr>
-        <tr>
-          <th scope="row">Quota</th>
-          <td>Non-probability</td>
-          <td>Your sample should match key characteristics, such as age or gender.</td>
-          <td>Selection within quotas is still non-random.</td>
-        </tr>
-        <tr>
-          <th scope="row">Convenience</th>
-          <td>Non-probability</td>
-          <td>You need fast and inexpensive access to participants.</td>
-          <td>May overrepresent your own network.</td>
-        </tr>
-      </tbody>
-    </table>
-    <div class="online-panels">
-      <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4" width="19" height="13" rx="1.5"/><path d="M12 17v3m-4 0h8"/></svg>What about online panels?</h3>
-      <p>Platforms such as Prolific provide access to participants. The sampling approach depends on how participants are recruited and selected.</p>
-    </div>
-    <p class="method-summary"><strong>Key Takeaway:</strong> Using a non-probability sample? Say so, and discuss it as a limitation.</p>
-  </div>
-  <footer><span>KEDGE Business School &middot; L. Liu &amp; Richard Huaman-Ramirez</span><span>36 / 38</span></footer>
-</section>
 <section class="slide" id="participant-count">
   <header><span>Research Skills, Method &amp; AI &middot; Session 7</span><span>PART 3 &middot; SAMPLING</span></header>
   <div class="heading"><h2>How Many Participants Do We Need?</h2></div>
@@ -2275,7 +2444,7 @@ body,button,select{font-family:var(--font-presentation)}
     </g>
     <text class="axis-end" x="314" y="22">Low</text>
     <text class="axis-end" x="314" y="506">High</text>
-    <text class="axis-label" x="180" y="247"><tspan x="180">Level of complexity</tspan><tspan x="180" dy="31">&amp; specificity</tspan></text>
+    <text class="axis-label" x="180" y="247"><tspan x="180">Level of</tspan><tspan x="180" dy="31">personalization</tspan></text>
     <text class="axis-label" x="901" y="558">Degree of generality of questions</text>
     <text class="axis-note" x="901" y="590">Wider section = more general questions</text>
 
@@ -2477,88 +2646,6 @@ body,button,select{font-family:var(--font-presentation)}
   </div>
   <footer><span>KEDGE Business School &middot; L. Liu &amp; Richard Huaman-Ramirez</span><span>43 / 43</span></footer>
 </section>
-<section class="slide testing-slide mean-slide" id="height-populations" data-click-reveals data-click-advance>
-  <header><span>Research Skills, Method &amp; AI &middot; Session 7</span><span>PART 5 &middot; STATISTICAL TESTING</span></header>
-  <div class="heading"><h2>What Would We Normally Expect?</h2></div>
-  <div class="testing-content">
-    <div class="mean-columns">
-      <section class="mean-column mean-population">
-        <h3>French Adult Men</h3>
-        <p><strong>Population mean = 176.6 cm</strong></p>
-        <p>Standard deviation = 6.7 cm</p>
-      </section>
-      <section class="mean-column">
-        <h3>Random Sampling</h3>
-        <div class="mean-people mean-sampling-people" data-icon-count="10" aria-hidden="true"></div>
-        <div>
-          <p>Randomly select 10 men each time.</p>
-          <p>Calculate their average height.</p>
-        </div>
-      </section>
-    </div>
-    <div class="step">
-      <p class="mean-prompt">Repeat this process thousands of times.</p>
-      <svg class="mean-chart" viewBox="0 0 1400 426" role="img" aria-label="Normal sampling distribution of the average height of 10 men, centered at 176.6 centimetres."></svg>
-    </div>
-    <p class="mean-caption step">ObÉpi-Roche 2020 · Illustrative sampling model (assumed SD = 6.7 cm)</p>
-  </div>
-  <footer><span>KEDGE Business School &middot; L. Liu &amp; Richard Huaman-Ramirez</span><span></span></footer>
-</section>
-<section class="slide testing-slide mean-slide" id="height-comparison" data-click-reveals data-click-advance>
-  <header><span>Research Skills, Method &amp; AI &middot; Session 7</span><span>PART 5 &middot; STATISTICAL TESTING</span></header>
-  <div class="heading"><h2>Could They Come From the Same Population?</h2></div>
-  <div class="testing-content">
-    <div class="mean-population-comparison">
-      <section class="mean-comparison-column">
-        <h3>French Adult Men</h3>
-        <div class="mean-people mean-comparison-people is-reference" data-icon-count="60" aria-hidden="true"></div>
-        <p class="mean-comparison-value">176.6 cm</p>
-        <p>Population mean</p>
-      </section>
-      <section class="mean-comparison-column">
-        <h3>Unknown Population</h3>
-        <div class="mean-people mean-comparison-people" data-icon-count="60" aria-hidden="true"></div>
-        <p class="mean-comparison-value is-unknown">? cm</p>
-        <p>Population mean</p>
-        <p>1,000 adult men</p>
-      </section>
-    </div>
-    <div class="mean-comparison-questions step">
-      <p>Do these two populations have the same average height?</p>
-      <p>How can we find out?</p>
-    </div>
-  </div>
-  <footer><span>KEDGE Business School &middot; L. Liu &amp; Richard Huaman-Ramirez</span><span></span></footer>
-</section>
-<section class="slide testing-slide mean-slide" id="height-evidence" data-click-reveals data-click-advance>
-  <header><span>Research Skills, Method &amp; AI &middot; Session 7</span><span>PART 5 &middot; STATISTICAL TESTING</span></header>
-  <div class="heading"><h2>Let's Collect Some Evidence</h2></div>
-  <div class="testing-content">
-    <div class="mean-columns">
-      <section class="mean-column">
-        <h3>Unknown Population</h3>
-        <div class="mean-people mean-unknown-people" data-icon-count="60" aria-hidden="true"></div>
-        <div class="mean-controls">
-          <button class="mean-select" type="button">Select 10 men</button>
-          <button class="mean-reset" type="button">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg>
-            Reset
-          </button>
-        </div>
-      </section>
-      <section class="mean-column">
-        <h3>Random Sample</h3>
-        <div class="mean-people mean-observed-people" data-icon-count="10" aria-hidden="true"></div>
-        <p class="mean-result"><strong aria-live="polite">? cm</strong>Sample mean</p>
-      </section>
-    </div>
-    <svg class="mean-chart" viewBox="0 0 1400 426" role="img" aria-label="Reference sampling distribution of sample means for French adult men."></svg>
-    <p class="mean-interpretation" aria-live="polite"></p>
-    <p class="mean-discussion" aria-hidden="true">If our original assumption is true, how likely are we to observe a result like this or even more extreme?</p>
-    <p class="mean-caption">Simulated sample results for teaching purposes.</p>
-  </div>
-  <footer><span>KEDGE Business School &middot; L. Liu &amp; Richard Huaman-Ramirez</span><span></span></footer>
-</section>
 <section class="slide testing-slide" id="testing-hypotheses" data-click-reveals data-click-advance>
   <header><span>Research Skills, Method &amp; AI &middot; Session 7</span><span>PART 5 &middot; STATISTICAL TESTING</span></header>
   <div class="heading"><h2>What Are We Actually Testing?</h2></div>
@@ -2648,6 +2735,88 @@ body,button,select{font-family:var(--font-presentation)}
        Support for a directional research hypothesis also requires the observed effect to be in the predicted direction. -->
   <footer><span>KEDGE Business School &middot; L. Liu &amp; Richard Huaman-Ramirez</span><span></span></footer>
 </section>
+<section class="slide testing-slide mean-slide" id="height-populations" data-click-reveals data-click-advance>
+  <header><span>Research Skills, Method &amp; AI &middot; Session 7</span><span>PART 5 &middot; STATISTICAL TESTING</span></header>
+  <div class="heading"><h2>What Would We Normally Expect?</h2></div>
+  <div class="testing-content">
+    <div class="mean-columns">
+      <section class="mean-column mean-population">
+        <h3>French Adult Men</h3>
+        <p><strong>Population mean = 176.6 cm</strong></p>
+        <p>Standard deviation = 6.7 cm</p>
+      </section>
+      <section class="mean-column">
+        <h3>Random Sampling</h3>
+        <div class="mean-people mean-sampling-people" data-icon-count="10" aria-hidden="true"></div>
+        <div>
+          <p>Randomly select 10 men each time.</p>
+          <p>Calculate their average height.</p>
+        </div>
+      </section>
+    </div>
+    <div class="step">
+      <p class="mean-prompt">Repeat this process thousands of times.</p>
+      <svg class="mean-chart" viewBox="0 0 1400 426" role="img" aria-label="Normal sampling distribution of the average height of 10 men, centered at 176.6 centimetres."></svg>
+    </div>
+    <p class="mean-caption step">ObÉpi-Roche 2020 · Illustrative sampling model (assumed SD = 6.7 cm)</p>
+  </div>
+  <footer><span>KEDGE Business School &middot; L. Liu &amp; Richard Huaman-Ramirez</span><span></span></footer>
+</section>
+<section class="slide testing-slide mean-slide" id="height-comparison" data-click-reveals data-click-advance>
+  <header><span>Research Skills, Method &amp; AI &middot; Session 7</span><span>PART 5 &middot; STATISTICAL TESTING</span></header>
+  <div class="heading"><h2>Could They Come From the Same Population?</h2></div>
+  <div class="testing-content">
+    <div class="mean-population-comparison">
+      <section class="mean-comparison-column">
+        <h3>French Adult Men</h3>
+        <div class="mean-people mean-comparison-people is-reference" data-icon-count="60" aria-hidden="true"></div>
+        <p class="mean-comparison-value">176.6 cm</p>
+        <p>Population mean</p>
+      </section>
+      <section class="mean-comparison-column">
+        <h3>Unknown Population</h3>
+        <div class="mean-people mean-comparison-people" data-icon-count="60" aria-hidden="true"></div>
+        <p class="mean-comparison-value is-unknown">? cm</p>
+        <p>Population mean</p>
+        <p>1,000 adult men</p>
+      </section>
+    </div>
+    <div class="mean-comparison-questions step">
+      <p>Do these two populations have the same average height?</p>
+      <p>How can we find out?</p>
+    </div>
+  </div>
+  <footer><span>KEDGE Business School &middot; L. Liu &amp; Richard Huaman-Ramirez</span><span></span></footer>
+</section>
+<section class="slide testing-slide mean-slide" id="height-evidence" data-click-reveals data-click-advance>
+  <header><span>Research Skills, Method &amp; AI &middot; Session 7</span><span>PART 5 &middot; STATISTICAL TESTING</span></header>
+  <div class="heading"><h2>Let's Collect Some Evidence</h2></div>
+  <div class="testing-content">
+    <div class="mean-columns">
+      <section class="mean-column">
+        <h3>Unknown Population</h3>
+        <div class="mean-people mean-unknown-people" data-icon-count="60" aria-hidden="true"></div>
+        <div class="mean-controls">
+          <button class="mean-select" type="button">Select 10 men</button>
+          <button class="mean-reset" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg>
+            Reset
+          </button>
+        </div>
+      </section>
+      <section class="mean-column">
+        <h3>Random Sample</h3>
+        <div class="mean-people mean-observed-people" data-icon-count="10" aria-hidden="true"></div>
+        <p class="mean-result"><strong aria-live="polite">? cm</strong>Sample mean</p>
+      </section>
+    </div>
+    <svg class="mean-chart" viewBox="0 0 1400 426" role="img" aria-label="Reference sampling distribution of sample means for French adult men."></svg>
+    <p class="mean-interpretation" aria-live="polite"></p>
+    <p class="mean-discussion" aria-hidden="true">If our original assumption is true, how likely are we to observe a result like this or even more extreme?</p>
+    <p class="mean-caption">Simulated sample results for teaching purposes.</p>
+  </div>
+  <footer><span>KEDGE Business School &middot; L. Liu &amp; Richard Huaman-Ramirez</span><span></span></footer>
+</section>
 <section class="slide" id="session-seven-references">
   <header><span>Research Skills, Method &amp; AI &middot; Session 7</span><span>References</span></header>
   <div class="heading"><h2>References</h2></div>
@@ -2664,6 +2833,13 @@ body,button,select{font-family:var(--font-presentation)}
       <li>Park, C. W., MacInnis, D. J., Priester, J., Eisingerich, A. B., &amp; Iacobucci, D. (2010). Brand attachment and brand attitude strength: Conceptual and empirical differentiation of two critical brand equity drivers. <em>Journal of Marketing, 74</em>(6), 1–17.</li>
       <li>Podsakoff, P. M., MacKenzie, S. B., Lee, J.-Y., &amp; Podsakoff, N. P. (2003). Common method biases in behavioral research: A critical review of the literature and recommended remedies. <em>Journal of Applied Psychology, 88</em>(5), 879–903.</li>
     </ul>
+    <section class="advertising-stimuli" aria-labelledby="advertising-stimuli-title">
+      <h3 class="academic-label" id="advertising-stimuli-title">Advertising Stimuli</h3>
+      <ul class="stimulus-list" role="list">
+        <li>Coca-Cola (1995). <em>Holidays Are Coming</em> [Traditional advertisement]. <a href="https://www.youtube.com/watch?v=X13N-Bx17Oc" target="_blank" rel="noopener" aria-label="Watch the 1995 Coca-Cola advertisement">Watch video</a>.</li>
+        <li>Coca-Cola (2024). <em>Holidays Are Coming</em> [AI-generated advertisement]. <a href="https://www.youtube.com/watch?v=Shr6lm9roIs" target="_blank" rel="noopener" aria-label="Watch the 2024 Coca-Cola advertisement">Watch video</a>.</li>
+      </ul>
+    </section>
   </div>
   <footer><span>KEDGE Business School &middot; L. Liu &amp; Richard Huaman-Ramirez</span><span></span></footer>
 </section>
@@ -2692,7 +2868,7 @@ insertSectionAgenda(1,'opening-challenge');
 insertSectionAgenda(2,'measure-construct');
 insertSectionAgenda(3,'sampling-discussion',{header:'03 — SAMPLING',heading:"Today's Agenda"});
 insertSectionAgenda(4,'questionnaire-structure',{header:'04 — QUESTIONNAIRE',heading:"Today's Agenda"});
-insertSectionAgenda(5,'height-populations',{header:'05 — STATISTICAL TESTING',heading:"Today's Agenda"});
+insertSectionAgenda(5,'testing-hypotheses',{header:'05 — STATISTICAL TESTING',heading:"Today's Agenda"});
 
 /* === AUTOMATIC PAGE NUMBERING === */
 
@@ -2764,6 +2940,16 @@ prev(){const i=this.currentSlide;if(this.reveals[i]>0){this.reveals[i]--;this.pa
 }
 
 const presentation=new SlidePresentation();
+
+{
+  const slide = document.getElementById('scoring-methods');
+  slide.addEventListener('click', () => slide.classList.add('is-revealed'));
+  new MutationObserver(() => {
+    if (!slide.classList.contains('active') && slide.classList.contains('is-revealed')) {
+      slide.classList.remove('is-revealed');
+    }
+  }).observe(slide, {attributes:true, attributeFilter:['class']});
+}
 
 {
   const slide = document.getElementById('sampling-concepts');
@@ -2894,6 +3080,12 @@ hypothesisSlide.addEventListener('click',()=>{
   const scatter = document.getElementById('academic-regression-chart');
   const comparison = document.getElementById('academic-means-chart');
   const interpretations = slide.querySelectorAll('[data-chart-reveal]');
+  const controls = slide.querySelector('.means-controls');
+  const inputs = [...controls.querySelectorAll('input')];
+  const caption = slide.querySelector('.chart-note');
+  const illustrativeCaption = caption.textContent;
+  const conclusion = slide.querySelector('.means-interpretation');
+  const chartTitle = comparison.querySelector('title');
   const observations = [
     [1.1,6.3],[1.4,5.7],[1.7,6.7],[1.9,4.9],[2.1,5.8],
     [2.3,5.3],[2.6,6.2],[2.8,4.6],[3.0,5.5],[3.3,4.8],
@@ -2955,20 +3147,70 @@ hypothesisSlide.addEventListener('click',()=>{
   const values = comparison.querySelectorAll('.chart-mean');
   const progress = (elapsed, start, duration) => Math.min(1, Math.max(0, (elapsed - start) / duration));
 
+  const defaults = groups.map(group => group.mean);
+  let means = [...defaults];
+  let displayedMeans = [0, 0];
+  let meanFrame;
+  let editedDuringEntrance = false;
+
+  function drawMeans(current, opacity, exact) {
+    displayedMeans = current;
+    current.forEach((value, i) => {
+      const top = y(value, 0);
+      bars[i].setAttribute('y', top);
+      bars[i].setAttribute('height', plot.bottom - top);
+      values[i].setAttribute('y', top - 10);
+      values[i].setAttribute('opacity', opacity);
+      values[i].textContent = exact && value % 1 !== 0 ? String(value) : value.toFixed(1);
+    });
+  }
+
+  function updateMeans(next, classroom) {
+    editedDuringEntrance = true;
+    means = next;
+    const [a, b] = means;
+    conclusion.textContent = a === b
+      ? 'Both groups report the same average brand authenticity score.'
+      : 'The AI-generated ad group reports ' + (a > b ? 'lower' : 'higher') + ' perceived brand authenticity.';
+    chartTitle.textContent = 'Mean perceived brand authenticity is ' + a + ' for the traditional ad and ' + b + ' for the AI-generated ad';
+    caption.textContent = classroom
+      ? 'Survey: illustrative data. Experiment: classroom ratings collected via Wooclap.'
+      : illustrativeCaption;
+
+    cancelAnimationFrame(meanFrame);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      drawMeans(means, 1, true);
+      return;
+    }
+    const from = displayedMeans;
+    const start = performance.now();
+    function animate(time) {
+      const fraction = progress(time - start, 0, 500);
+      const eased = fraction * (2 - fraction);
+      if (fraction === 1) {
+        drawMeans(next, 1, true);
+        return;
+      }
+      drawMeans(next.map((mean, i) => from[i] + (mean - from[i]) * eased), 1, false);
+      meanFrame = requestAnimationFrame(animate);
+    }
+    meanFrame = requestAnimationFrame(animate);
+  }
+
+  controls.addEventListener('submit', event => {
+    event.preventDefault();
+    if (controls.reportValidity()) updateMeans(inputs.map(input => input.valueAsNumber), true);
+  });
+  controls.addEventListener('reset', () => updateMeans(defaults, false));
+
   function render(elapsed) {
     const data = progress(elapsed, 0, 1000);
     const fit = progress(elapsed, 1000, 600);
     const interpretation = progress(elapsed, 1600, 400);
     pointGroup.setAttribute('opacity', data);
-    groups.forEach(({mean}, i) => {
-      const value = mean * data;
-      const top = y(value, 0);
-      bars[i].setAttribute('y', top);
-      bars[i].setAttribute('height', plot.bottom - top);
-      values[i].setAttribute('y', top - 10);
-      values[i].setAttribute('opacity', Math.min(1, data * 8));
-      values[i].textContent = value.toFixed(1);
-    });
+    if (!editedDuringEntrance) {
+      drawMeans(means.map(mean => mean * data), Math.min(1, data * 8), data === 1);
+    }
     line.setAttribute('opacity', Number(fit > 0));
     line.setAttribute('x2', x(1 + 6 * fit));
     line.setAttribute('y2', fittedY(1 + 6 * fit));
@@ -2985,6 +3227,8 @@ hypothesisSlide.addEventListener('click',()=>{
     if (visible === active) return;
     active = visible;
     cancelAnimationFrame(frame);
+    cancelAnimationFrame(meanFrame);
+    editedDuringEntrance = false;
     render(0);
     if (!active) return;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -3003,21 +3247,109 @@ hypothesisSlide.addEventListener('click',()=>{
   syncCharts();
 }
 
+{
+  const slide = document.getElementById('academic-methods');
+  const panels = [...slide.querySelectorAll('.method-panel')];
+  const summary = slide.querySelector('.method-summary');
+  const duration = 350;
+
+  panels.forEach(panel => {
+    const trigger = panel.querySelector('.method-reveal-trigger');
+    const heading = panel.querySelector('.method-heading');
+    const parts = [...heading.children];
+    trigger.addEventListener('click', () => {
+      const before = parts.map(part => part.getBoundingClientRect());
+      const scale = panel.getBoundingClientRect().width / panel.offsetWidth;
+      panel.classList.add('is-revealed');
+      trigger.hidden = true;
+      heading.focus({preventScroll: true});
+
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        parts.forEach((part, index) => {
+          const after = part.getBoundingClientRect();
+          const x = (before[index].left - after.left) / scale;
+          const y = (before[index].top - after.top) / scale;
+          part.animate([{transform: `translate(${x}px, ${y}px)`}, {transform: 'none'}], {
+            duration, easing: 'ease-in-out'
+          });
+        });
+        heading.animate([{backgroundColor: 'transparent'}, {backgroundColor: '#fafbfc'}], duration);
+      }
+
+      summary.classList.toggle('is-visible', panels.every(item => item.classList.contains('is-revealed')));
+    });
+  });
+
+  new MutationObserver(() => {
+    if (slide.classList.contains('active')) return;
+    panels.forEach(panel => {
+      panel.getAnimations({subtree: true}).forEach(animation => animation.cancel());
+      panel.classList.remove('is-revealed');
+      panel.querySelector('.method-reveal-trigger').hidden = false;
+    });
+    summary.classList.remove('is-visible');
+  }).observe(slide, {attributes: true, attributeFilter: ['class']});
+}
+
 document.querySelectorAll('.threat-slide, #academic-threats').forEach(slide => {
   const cards = [...slide.querySelectorAll('.threat-card')];
   const summary = slide.querySelector('.threat-summary');
 
-  cards.forEach(card => card.addEventListener('click', () => {
-    card.setAttribute('aria-expanded', 'true');
+  function setExpanded(card, trigger, expanded) {
+    card.setAttribute('aria-expanded', expanded);
+    if (trigger !== card) trigger.setAttribute('aria-expanded', expanded);
+  }
+
+  const triggers = cards.map(card => card.querySelector('.bias-card-trigger') || card);
+  cards.forEach((card, index) => triggers[index].addEventListener('click', () => {
+    setExpanded(card, triggers[index], true);
     summary.classList.toggle('is-visible', cards.every(item => item.getAttribute('aria-expanded') === 'true'));
   }));
 
   new MutationObserver(() => {
     if (slide.classList.contains('active')) return;
-    cards.forEach(card => card.setAttribute('aria-expanded', 'false'));
+    cards.forEach((card, index) => setExpanded(card, triggers[index], false));
     summary.classList.remove('is-visible');
   }).observe(slide, {attributes:true, attributeFilter:['class']});
 });
+
+{
+  const slide = document.getElementById('survey-threats');
+  const overlay = document.getElementById('bias-overlay');
+  const help = slide.querySelector('.bias-help');
+  const close = overlay.querySelector('.bias-close');
+  const background = [...slide.children].filter(child => child !== overlay);
+  background.push(document.querySelector('.deck-controls'));
+
+  function dismiss(restoreFocus = true) {
+    overlay.classList.remove('is-open');
+    overlay.inert = true;
+    background.forEach(element => { element.inert = false; });
+    if (restoreFocus) help.focus();
+  }
+
+  help.addEventListener('click', () => {
+    overlay.inert = false;
+    overlay.classList.add('is-open');
+    background.forEach(element => { element.inert = true; });
+    close.focus();
+  });
+  close.addEventListener('click', () => dismiss());
+  overlay.addEventListener('click', event => {
+    if (event.target === overlay) dismiss();
+  });
+  document.addEventListener('keydown', event => {
+    if (overlay.inert) return;
+    if (!['Escape', 'Tab', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (event.key === 'Escape') dismiss();
+    if (event.key === 'Tab') close.focus();
+  }, true);
+  new MutationObserver(() => {
+    if (!slide.classList.contains('active') && !overlay.inert) dismiss(false);
+  }).observe(slide, {attributes: true, attributeFilter: ['class']});
+}
 
 document.querySelectorAll('[data-icon-count]').forEach(grid => {
   const person = '<svg viewBox="0 0 32 40"><use href="#sample-person"/></svg>';
@@ -3477,6 +3809,24 @@ factorialButtons.forEach(button => {
   });
   button.addEventListener('blur', () => button.setAttribute('aria-pressed', 'false'));
 });
+
+const effectButtons = factorialSlide.querySelectorAll('[data-factor-effect]');
+function setFactorEffect(effect) {
+  if (effect) factorialSlide.dataset.effect = effect;
+  else delete factorialSlide.dataset.effect;
+  effectButtons.forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.factorEffect === effect));
+  });
+}
+effectButtons.forEach(button => button.addEventListener('click', () => {
+  const effect = button.dataset.factorEffect;
+  setFactorEffect(factorialSlide.dataset.effect === effect ? null : effect);
+}));
+new MutationObserver(() => {
+  if (factorialSlide.classList.contains('active')) return;
+  setFactorEffect(null);
+  factorialButtons.forEach(button => button.setAttribute('aria-pressed', 'false'));
+}).observe(factorialSlide, {attributes:true, attributeFilter:['class']});
 
 const likertScale = document.querySelector('#measure-construct .likert-scale');
 const likertValues = [...likertScale.querySelectorAll('.likert-value')];
